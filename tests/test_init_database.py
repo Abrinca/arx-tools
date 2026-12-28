@@ -1,22 +1,17 @@
 from unittest import TestCase
 import os
-import shutil
+import tempfile
 import logging
 from arx_tools.init_folder_structure import init_folder_structure
 
 logging.basicConfig(level=logging.INFO)
 
-ROOT = os.path.dirname(os.path.dirname(__file__))
-FOLDER_STRUCTURE = f'{ROOT}/folder_structure'
-
-
-def cleanup():
-    if os.path.isdir(FOLDER_STRUCTURE):
-        shutil.rmtree(FOLDER_STRUCTURE)
-
 
 class Test(TestCase):
     def test_init_folder_structure(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        FOLDER_STRUCTURE = f'{tmp.name}/folder_structure'
         init_folder_structure(folder_structure_dir=FOLDER_STRUCTURE)
 
         for dir in [
@@ -39,10 +34,3 @@ class Test(TestCase):
             f'{FOLDER_STRUCTURE}/pathway-maps/type_dictionary.json',
         ]:
             self.assertTrue(os.path.isfile(file), msg=f'File does not exist: {file=}')
-
-    def setUp(self) -> None:
-        cleanup()
-
-    # @classmethod
-    # def tearDownClass(cls) -> None:
-    #     cleanup()

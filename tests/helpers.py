@@ -1,11 +1,15 @@
-"""Shared test helpers and fixtures for update_folder_structure tests."""
+"""Shared test helpers and fixtures."""
 import json
 import os
+import tempfile
+import unittest
 
 from Bio.Seq import Seq
 from Bio.SeqRecord import SeqRecord
 from Bio.SeqFeature import SeqFeature, FeatureLocation
 from Bio import SeqIO
+
+from arx_tools import __folder_structure_version__
 
 GENOME_ID = 'FAM1079-i1-1.1'
 
@@ -76,3 +80,55 @@ def _write_v2_fs_files(folder_structure_dir: str) -> None:
         json.dump({'folder_structure_version': 2}, f)
     with open(os.path.join(folder_structure_dir, 'annotations.json'), 'w') as f:
         json.dump({}, f)
+
+
+# ── folder structures and importable genomes ──────────────────────────────────
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEST_DATA = f'{ROOT}/test-data'  # real genomes, not part of the repository
+
+
+def requires_test_data(*names: str):
+    """Skip a test if files or folders in test-data/ are missing."""
+    missing = [n for n in names if not os.path.exists(f'{TEST_DATA}/{n}')]
+    return unittest.skipIf(missing, f'missing in test-data/: {", ".join(missing)}')
+
+
+class FolderStructureTestCase(unittest.TestCase):
+    """Provides an empty folder structure (self.fs) in a temporary directory (self.tmp)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = tmp.name
+        self.fs = f'{self.tmp}/folder_structure'
+        os.makedirs(f'{self.fs}/organisms')
+        with open(f'{self.fs}/version.json', 'w') as f:
+            json.dump({'folder_structure_version': __folder_structure_version__}, f)
+
+    def genome_dir(self, organism: str, genome: str) -> str:
+        return f'{self.fs}/organisms/{organism}/genomes/{genome}'
+
+
+def write_import_dir(path: str, contigs: list[tuple[str, list[str]]], strain: str = 'STRAIN') -> str:
+    """
+    Write a folder with one GenBank file that import_genome can import without network access: the taxid is in the
+    source feature, like in PGAP files. contigs: [(contig_id, [locus_tag, ...]), ...]
+    """
+    os.makedirs(path)
+    records = []
+    for contig_id, locus_tags in contigs:
+        gene = 'ATGGCTAAATAA'  # MAK*
+        rec = SeqRecord(Seq(gene * max(1, len(locus_tags))), id=contig_id, name=contig_id, description='')
+        rec.annotations['molecule_type'] = 'DNA'
+        rec.features.append(SeqFeature(FeatureLocation(0, len(rec.seq), strand=1), type='source', qualifiers={
+            'organism': ['Mycoplasmoides genitalium'], 'strain': [strain], 'db_xref': ['taxon:2097']}))
+        for i, locus_tag in enumerate(locus_tags):
+            location = FeatureLocation(i * len(gene), (i + 1) * len(gene), strand=1)
+            rec.features.append(SeqFeature(location, type='gene', qualifiers={'locus_tag': [locus_tag]}))
+            rec.features.append(SeqFeature(location, type='CDS', qualifiers={
+                'locus_tag': [locus_tag], 'product': ['test protein'], 'translation': ['MAK']}))
+        records.append(rec)
+    with open(f'{path}/annot.gbk', 'w') as f:
+        SeqIO.write(records, f, 'genbank')
+    return path

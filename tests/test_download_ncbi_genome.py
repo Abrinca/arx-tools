@@ -1,6 +1,10 @@
-from unittest import TestCase
+from unittest import TestCase, mock
 
+import gzip
+import importlib
+import io
 import os
+import tempfile
 import logging
 from arx_tools.download_ncbi_genome import get_record_id, download_ncbi_fna_gbk_gff, rename_ncbi_files, \
     download_ncbi_genome
@@ -8,14 +12,12 @@ from arx_tools.download_ncbi_genome import get_record_id, download_ncbi_fna_gbk_
 logging.basicConfig(level=logging.INFO)
 
 ROOT = os.path.dirname(os.path.dirname(__file__))
-FOLDER_STRUCTURE = f'{ROOT}/folder_structure'
-ORAGNISMS_DIR = f'{FOLDER_STRUCTURE}/organisms'
 
 ASSEMBLIES = [('FAM3257', 'GCF_005864195.1', 'FEZ40_RS')]
 DOWNLOAD_DIR = f'{ROOT}/test-data/ncbi-download'
 CONVERT_DIR = f'{ROOT}/test-data/ncbi-convert'
 
-assert os.path.isdir(FOLDER_STRUCTURE)
+os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 os.makedirs(CONVERT_DIR, exist_ok=True)
 
 
@@ -130,3 +132,20 @@ class Test(TestCase):
         # has no record IDs
         cleanup(get_paths(dir=DOWNLOAD_DIR, prefix='33'))
         download_ncbi_genome(assembly_name='GCA_002994165.1', new_locus_tag_prefix='33_', out_dir=DOWNLOAD_DIR)
+
+
+class TestDownloadOffline(TestCase):
+    def test_https_with_timeout(self):
+        """NCBI lists FTP links; downloads must use HTTPS and must not wait forever."""
+        module = importlib.import_module('arx_tools.download_ncbi_genome')  # the package has a function of this name
+        url = 'ftp://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/005/864/195/GCF_005864195.1_ASM586419v1'
+        summary = {'DocumentSummarySet': {'DocumentSummary': [{'FtpPath_RefSeq': url, 'FtpPath_GenBank': ''}]}}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(module.Entrez, 'esummary'), \
+                mock.patch.object(module.Entrez, 'read', return_value=summary), \
+                mock.patch.object(module.request, 'urlopen', return_value=io.BytesIO(gzip.compress(b'>c1\nACGT\n'))) as urlopen:
+            module.download_ncbi_file(record_id='1', out=f'{tmp}/out.fna', file='_genomic.fna.gz')
+            with open(f'{tmp}/out.fna') as f:
+                self.assertEqual(f.read(), '>c1\nACGT\n')
+        self.assertEqual(urlopen.call_args.args[0], url.replace('ftp:', 'https:', 1) + '/GCF_005864195.1_ASM586419v1_genomic.fna.gz')
+        self.assertGreater(urlopen.call_args.kwargs['timeout'], 0)

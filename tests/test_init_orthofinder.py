@@ -1,30 +1,26 @@
-from unittest import TestCase
 import os
-import shutil
-import logging
+
+from arx_tools.import_genome import import_genome
 from arx_tools.init_orthofinder import init_orthofinder
 
-logging.basicConfig(level=logging.INFO)
-
-ROOT = os.path.dirname(os.path.dirname(__file__))
-FOLDER_STRUCTURE = f'{ROOT}/folder_structure'
-ORTHOFINDER_DIR = f'{FOLDER_STRUCTURE}/OrthoFinder'
-
-assert os.path.isdir(FOLDER_STRUCTURE)
+from helpers import FolderStructureTestCase, write_import_dir
 
 
-def cleanup():
-    if os.path.isdir(ORTHOFINDER_DIR):
-        shutil.rmtree(ORTHOFINDER_DIR)
+class Test(FolderStructureTestCase):
+    def setUp(self):
+        super().setUp()
+        src = write_import_dir(f'{self.tmp}/import', [('contig_1', ['OLD_00001'])])
+        for genome in ('STRAIN.1', 'STRAIN.2'):
+            import_genome(folder_structure_dir=self.fs, import_dir=src, organism='STRAIN', genome=genome, rename=True)
 
-
-class Test(TestCase):
     def test_init_orthofinder(self):
-        init_orthofinder(folder_structure_dir=FOLDER_STRUCTURE)
+        init_orthofinder(folder_structure_dir=self.fs)
+        fastas = f'{self.fs}/OrthoFinder/fastas'
+        self.assertEqual(sorted(os.listdir(fastas)), ['STRAIN.1.faa', 'STRAIN.2.faa'])
+        with open(f'{fastas}/STRAIN.1.faa') as f:  # follows the link
+            self.assertIn('STRAIN.1_000001', f.read())
 
-    def setUp(self) -> None:
-        cleanup()
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        cleanup()
+    def test_already_initialized(self):
+        init_orthofinder(folder_structure_dir=self.fs)
+        with self.assertRaises(SystemExit):
+            init_orthofinder(folder_structure_dir=self.fs)

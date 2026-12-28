@@ -1,7 +1,7 @@
 import os
 import tempfile
 from unittest import TestCase
-from arx_tools.import_orthofinder import OrthogroupToGeneName, import_orthofinder
+from arx_tools.import_orthofinder import import_orthofinder, load_og, majority_dict
 
 FASTAS = {
     'A': '>A_1 kinase [Foo bar]\nMAA\n>A_2 lyase [Foo bar]\nMAA\n>A_3 kinase-like [Foo bar]\nMAA\n',
@@ -60,6 +60,12 @@ class Test(TestCase):
         self._check('og', 'OG')
 
     def test_majority_dict(self):
-        otg = OrthogroupToGeneName(self.fasta_dir, file_endings='faa')
-        otg.load_og(self.og_tsv)
-        self.assertEqual(otg.majority_dict(), {'OG0': 'kinase', 'OG1': 'lyase'})
+        _, majority_df = load_og(self.og_tsv, fasta_dir=self.fasta_dir, file_endings='faa')
+        self.assertEqual(majority_dict(majority_df), {'OG0': 'kinase', 'OG1': 'lyase'})
+
+    def test_missing_gene(self):
+        """Genes that are not in the FASTA file mean that the files do not belong together."""
+        _write(f'{self.fasta_dir}/A.faa', '>A_1 kinase [Foo bar]\nMAA\n')
+        with self.assertRaisesRegex(ValueError, '2 genes of A .*A_3, A_2'):
+            import_orthofinder(folder_structure_dir=self.root, which='og')
+        self.assertFalse(os.path.exists(f'{self.root}/orthologs/orthologs.tsv'))

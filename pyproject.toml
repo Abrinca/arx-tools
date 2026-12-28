@@ -55,5 +55,6 @@ orthofinder-coreselector = { git = "https://github.com/MrTomRod/orthofinder-core
 
 [dependency-groups]
 dev = [
+    "pandas-stubs>=2.3.3.260113",
     "pytest>=9.1.0",
 ]

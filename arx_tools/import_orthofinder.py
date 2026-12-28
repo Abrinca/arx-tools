@@ -73,7 +73,7 @@ def load_og(og_tsv: str, fasta_dir: str, file_endings: str):
 
     # read "Orthogroups.tsv"
     gene_ids_df = pd.read_csv(og_tsv, sep='\t', dtype=str)
-    gene_ids_df.set_index('Orthogroup', inplace=True)
+    gene_ids_df = gene_ids_df.set_index('Orthogroup')
     gene_ids_df = gene_ids_df.map(
         lambda x: [] if pd.isnull(x) else [clean_locus_tag(locus_tag) for locus_tag in x.split(', ')])
 
@@ -87,8 +87,8 @@ def load_hog(n0_tsv: str, fasta_dir: str, file_endings: str):
 
     # read "N0.tsv" and drop extra columns
     gene_ids_df = pd.read_csv(n0_tsv, sep='\t', dtype=str)
-    gene_ids_df.set_index('HOG', inplace=True)
-    gene_ids_df.drop(columns=['OG', 'Gene Tree Parent Clade'], inplace=True)
+    gene_ids_df = gene_ids_df.set_index('HOG')
+    gene_ids_df = gene_ids_df.drop(columns=['OG', 'Gene Tree Parent Clade'])
     gene_ids_df = gene_ids_df.map(
         lambda x: [] if pd.isnull(x) else [clean_locus_tag(locus_tag) for locus_tag in x.split(', ')])
 
@@ -120,8 +120,7 @@ def save_orthogroup_to_best_name(out_file: str, majority_df: pd.DataFrame):
     """
 
     majority_df.drop(
-        columns=['Gene Name Occurrences'],
-        inplace=False
+        columns=['Gene Name Occurrences']
     ).to_csv(
         path_or_buf=out_file,
         sep='\t',

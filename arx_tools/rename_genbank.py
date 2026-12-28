@@ -34,27 +34,29 @@ _KNOWN_DIVISION = frozenset({
 _LOCUS_LINE_RE = re.compile(r'^LOCUS\s+(\S+)\s+(\d+)\s+(bp|aa)\s+(.*?)$')
 
 
-def _patch_contig_id_lines(lines: list[str], name_map: dict[str, str]) -> list[str]:
+def _patch_contig_id_lines(lines: list[str], new_ids: list[str]) -> list[str]:
     """
     Rename contig IDs in GenBank file lines by pure text replacement.
 
     Replaces the LOCUS name field, the primary ACCESSION entry, and the VERSION
     entry.  Handles Prokka multi-line LOCUS (date continuation on next line).
 
-    name_map maps old rec.name (= LOCUS name token) to the new contig ID.
+    new_ids are the new contig IDs, in file order. (The old LOCUS names may be ambiguous: some tools, such as
+    arx-tools 1.1.0 to 1.1.2, cut them to 16 characters.)
     """
     out: list[str] = []
     i = 0
+    remaining_ids = iter(new_ids)
     current_new_id: str | None = None
 
     while i < len(lines):
         line = lines[i]
 
         if line.startswith('LOCUS'):
+            current_new_id = next(remaining_ids)
             m = _LOCUS_LINE_RE.match(line.rstrip('\n'))
             if m:
-                old_name, length, unit, rest = m.groups()
-                current_new_id = name_map.get(old_name, old_name)
+                _, length, unit, rest = m.groups()
 
                 # Absorb a Prokka date-continuation line (date wrapped to next line)
                 if (i + 1 < len(lines)
@@ -77,7 +79,7 @@ def _patch_contig_id_lines(lines: list[str], name_map: dict[str, str]) -> list[s
             acc_rest = line[len('ACCESSION'):].strip()
             tokens = acc_rest.split()
             if tokens:
-                new_primary = name_map.get(tokens[0], current_new_id or tokens[0])
+                new_primary = current_new_id or tokens[0]
                 out.append('ACCESSION   ' + ' '.join([new_primary] + tokens[1:]) + '\n')
             elif current_new_id:
                 out.append(f'ACCESSION   {current_new_id}\n')
@@ -297,18 +299,18 @@ class GenBankFile(GenomeFile):
                     f'contig_ids count ({len(contig_ids)}) does not match number of records '
                     f'({len(all_records)}) in {self.path}')
 
-        name_map: dict[str, str] = {}
+        new_ids: list[str] = []
         contig_map: dict[str, str] = {}
         for i, rec in enumerate(all_records):
             new_id = contig_ids[i] if contig_ids is not None else f'{genome_id}{contig_format.format(n=i + 1)}'
-            name_map[rec.name] = new_id
+            new_ids.append(new_id)
             contig_map[rec.id] = new_id
 
         with open(self.path) as f:
             lines = f.readlines()
 
         with open(out, 'w') as f:
-            f.writelines(_patch_contig_id_lines(lines, name_map))
+            f.writelines(_patch_contig_id_lines(lines, new_ids))
 
         return contig_map
 
@@ -350,7 +352,7 @@ class GenBankFile(GenomeFile):
             contig_map[rec.id] = new_contig_id
             name_map[rec.name] = new_contig_id
             rec.id = new_contig_id
-            rec.name = new_contig_id[:16]  # LOCUS line is limited to 16 chars in genbank format
+            rec.name = new_contig_id  # BioPython widens the LOCUS line for long names
             if i < len(raw_locus):
                 _restore_locus_fields(rec, raw_locus[i])
 

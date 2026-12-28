@@ -518,7 +518,7 @@ def import_genome(
     """
     Easily import files into OpenGenomeBrowser folder structure.
 
-    :param import_dir: Folder with files to import. Required: [.fna, .faa, .gbk, .gff] Optional: [.ffn, .sqn, custom-annotation-files]
+    :param import_dir: Folder with files to import. Required: a GenBank file (.gbk or .gbff). Optional: [.fna, .faa, .ffn, .sqn, custom-annotation-files]; .fna, .faa and .ffn are generated from the GenBank file if missing, the .gff always.
     :param folder_structure_dir: Path to the root of the OpenGenomeBrowser folder structure. (Must contain 'organisms' folder.)
     :param organism: Name of the organism.
     :param genome: Identifier of the genome. Must start with organism. May be identical to organism.

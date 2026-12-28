@@ -217,3 +217,41 @@ class Test(TestCase):
     @classmethod
     def tearDownClass(cls) -> None:
         cleanup()
+
+
+class TestLocusNames(TestCase):
+    """The names in the LOCUS lines must be complete: cut to 16 characters, they are the same for all contigs."""
+    GENOME = 'FAM13496-i1-1.1'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.gbk, self.out = f'{tmp.name}/in.gbk', f'{tmp.name}/out.gbk'
+        self.expected = [f'{self.GENOME}_scf1', f'{self.GENOME}_scf2']
+
+    def write(self, names):
+        records = []
+        for i, name in enumerate(names, start=1):
+            rec = SeqRecord(Seq('ATCGATCGATCG' * 5), id=f'contig_{i}', name=name, description='',
+                            annotations={'molecule_type': 'DNA'})
+            rec.features.append(SeqFeature(FeatureLocation(0, 9, strand=1), type='CDS', qualifiers={'locus_tag': [f'A_{i}']}))
+            records.append(rec)
+        with open(self.gbk, 'w') as f:
+            SeqIO.write(records, f, 'genbank')
+
+    def assert_names(self):
+        with open(self.out) as f:
+            self.assertEqual([line.split()[1] for line in f if line.startswith('LOCUS')], self.expected)
+        self.assertEqual([(rec.id, len(rec)) for rec in SeqIO.parse(self.out, 'genbank')], [(id, 60) for id in self.expected])
+
+    def test_normalize(self):
+        self.write(['contig_1', 'contig_2'])
+        GenBankFile(self.gbk).normalize(out=self.out, genome_id=self.GENOME)
+        self.assert_names()
+
+    def test_ambiguous_locus_names(self):
+        self.write(['FAM13496-i1-1.1_'] * 2)
+        for method in (GenBankFile.normalize, GenBankFile.normalize_contigs):
+            with self.subTest(method.__name__):
+                method(GenBankFile(self.gbk), out=self.out, genome_id=self.GENOME)
+                self.assert_names()

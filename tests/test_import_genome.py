@@ -1,3 +1,4 @@
+import importlib
 import json
 import logging
 import os
@@ -11,6 +12,14 @@ from arx_tools.import_genome import import_genome
 from helpers import FolderStructureTestCase, TEST_DATA, requires_test_data, write_import_dir
 
 logging.basicConfig(level=logging.INFO)
+
+# the package has a function of this name
+ImportException = importlib.import_module('arx_tools.import_genome').ImportException
+
+
+def write_fasta(path: str, records: list[tuple[str, str]]):
+    with open(path, 'w') as f:
+        f.writelines(f'>{id}\n{seq}\n' for id, seq in records)
 
 
 class ImportTestCase(FolderStructureTestCase):
@@ -29,6 +38,10 @@ class TestImport(ImportTestCase):
 
     def write_foreign(self, name: str = 'import') -> str:
         return write_import_dir(f'{self.tmp}/{name}', [('contig_1', ['OLD_00001', 'OLD_00002']), ('contig_2', ['OLD_00003'])])
+
+    @staticmethod
+    def contigs(import_dir: str) -> list[str]:
+        return [str(rec.seq) for rec in SeqIO.parse(f'{import_dir}/annot.gbk', 'genbank')]
 
     def assert_canonical(self, genome_dir: str, genome: str):
         with open(f'{genome_dir}/genome.json') as f:
@@ -88,9 +101,107 @@ class TestImport(ImportTestCase):
 
     def test_fna_does_not_match_gbk(self):
         src = self.write_foreign()
+        contig_1, contig_2 = self.contigs(src)
+        for name, fna in {
+            'other sequence': [('contig_1', contig_1[:-3]), ('contig_2', contig_2)],
+            'missing contig': [('contig_1', contig_1)],
+            'extra contig': [('contig_1', contig_1), ('contig_2', contig_2), ('contig_3', 'ACGT')],
+        }.items():
+            with self.subTest(name):
+                write_fasta(f'{src}/annot.fna', fna)
+                with self.assertRaisesRegex(ImportException, 'do not contain the same contigs'):
+                    self.import_genome(src, rename=True)
+        write_fasta(f'{src}/annot.fna', [('contig_1', contig_1), ('contig_2', contig_2), ('contig_1', contig_1)])
+        with self.assertRaisesRegex(ImportException, 'several contigs with the same ID: 1 .contig_1'):
+            self.import_genome(src, rename=True)
+        self.assertFalse(os.path.exists(self.genome_dir('STRAIN', 'STRAIN.1')))
+
+    def test_fna_with_swapped_contig_ids(self):
+        """The IDs are the same in both files, but mean different contigs: trust the sequences and say so."""
+        src = self.write_foreign()
+        contig_1, contig_2 = self.contigs(src)
+        write_fasta(f'{src}/annot.fna', [('contig_2', contig_1), ('contig_1', contig_2)])
+        with self.assertLogs(level='WARNING') as logs:
+            genome_dir = self.import_genome(src, rename=True)
+        self.assertTrue(any('Matched by sequence' in message for message in logs.output), logs.output)
+        with open(f'{genome_dir}/annot.fna') as f:
+            self.assertEqual(f.read(), f'>STRAIN.1_scf1\n{contig_1}\n>STRAIN.1_scf2\n{contig_2}\n')
+
+    def test_inconsistent_files(self):
+        """Names that look right are not enough: all files must describe the same genes."""
+        src = write_import_dir(f'{self.tmp}/import', [('STRAIN.1_scf1', ['STRAIN.1_000001', 'STRAIN.1_000002'])])
+        a, b, x = 'STRAIN.1_000001', 'STRAIN.1_000002', 'STRAIN.1_000009'
+        for file, records, error in [
+            ('annot.faa', [(a, 'MAK')], 'genes of the GBK are missing: 1 .STRAIN.1_000002'),
+            ('annot.faa', [(a, 'MAK'), (b, 'MAK'), (x, 'MAK')], 'not in the GBK: 1 .STRAIN.1_000009'),
+            ('annot.faa', [(a, 'MAK'), (b, 'MWW')], 'another sequence than in the GBK: 1 .STRAIN.1_000002'),
+            ('annot.faa', [(a, 'MAK'), (b, 'MAK'), (a, 'MAK')], 'more than once: 1 .STRAIN.1_000001'),
+            ('annot.ffn', [(a, 'ATGGCTAAATAA'), (b, 'ATGTGGTAA')], 'another sequence than in the GBK: 1 .STRAIN.1_000002'),
+            ('annot.fna', [('STRAIN.1_scf1', 'ATGGCTAAATAA')], 'another sequence than in the GBK: 1 .STRAIN.1_scf1'),
+        ]:
+            with self.subTest(file=file, error=error):
+                write_fasta(f'{src}/{file}', records)
+                with self.assertRaisesRegex(ImportException, f'{file}: .*{error}'):
+                    self.import_genome(src)
+                os.remove(f'{src}/{file}')
+        with open(f'{src}/annot.KG', 'w') as f:
+            f.write(f'{x}\tK00001\n')
+        with self.assertRaisesRegex(ImportException, 'annot.KG: .*STRAIN.1_000009'):
+            self.import_genome(src)
+        self.assertFalse(os.path.exists(self.genome_dir('STRAIN', 'STRAIN.1')))
+
+    def test_rename_files_in_subfolders(self):
+        """
+        Import settings can put files into subfolders. They must be renamed, too: here, the old locus tags are valid
+        names, but renaming gives them to other genes.
+        """
+        src = write_import_dir(f'{self.tmp}/import', [('contig_1', ['STRAIN.1_000002', 'STRAIN.1_000001'])])
+        write_fasta(f'{src}/annot.faa', [('STRAIN.1_000001 second', 'MAK'), ('STRAIN.1_000002 first', 'MAK')])
+        settings = {
+            'import_actions': [{'type': 'copy', 'from': '*', 'to': '2_cds/{original_path}', 'expected': True}],
+            'file_finder': {'gbk': {'glob': '2_cds/*.gbk', 'expected': 1}, 'faa': {'glob': '2_cds/*.faa', 'expected': 1}},
+        }
+        genome_dir = self.import_genome(src, rename=True, import_settings=settings)
+        with open(f'{genome_dir}/2_cds/annot.faa') as f:
+            self.assertEqual(f.read(), '>STRAIN.1_000002 second\nMAK\n>STRAIN.1_000001 first\nMAK\n')
+
+    def test_fna_with_other_contig_ids(self):
+        """Bakta renames contigs by default: match the original assembly by sequence. Its contig_2 is contig_1 in the gbk."""
+        src = self.write_foreign()
+        contig_1, contig_2 = self.contigs(src)
         with open(f'{src}/annot.fna', 'w') as f:
-            f.write('>other_1\nACGT\n')
-        with self.assertRaisesRegex(AssertionError, 'different contig IDs'):
+            f.write(f'>contig_3\n{contig_2.lower()}\n>contig_2 length=24\n{contig_1}\n')
+        genome_dir = self.import_genome(src, rename=True)
+        with open(f'{genome_dir}/annot.fna') as f:
+            self.assertEqual(f.read(), f'>STRAIN.1_scf2\n{contig_2.lower()}\n>STRAIN.1_scf1 length=24\n{contig_1}\n')
+        self.assert_v3('STRAIN', 'STRAIN.1')
+
+    def write_bakta(self) -> str:
+        """
+        Bakta writes regulatory elements to the ffn with a random locus tag, but has no locus tag for them in the gbff.
+        https://github.com/oschwengers/bakta/issues/447
+        """
+        src = write_import_dir(f'{self.tmp}/import', [('contig_1', ['STRAIN.1_00001', 'STRAIN.1_00002'])],
+                               comment='Annotated with Bakta\nSoftware: v1.12.0\nDatabase: v6.0, light\n')
+        with open(f'{src}/annot.ffn', 'w') as f:
+            f.write('>STRAIN.1_00001 test protein\nATGGCTAAATAA\n'
+                    '>LCJCKJPHMJ_67 Ribosomal protein L10 leader\nTATATG\nTTGTAT\n'
+                    '>STRAIN.1_00002 test protein\nATGGCTAAATAA\n')
+        return src
+
+    def test_bakta_regulatory_elements(self):
+        with self.assertLogs(level='WARNING') as logs:
+            genome_dir = self.import_genome(self.write_bakta(), rename=True)
+        self.assertTrue(any('LCJCKJPHMJ_67' in message for message in logs.output), logs.output)
+        with open(f'{genome_dir}/annot.ffn') as f:
+            self.assertEqual(f.read(), '>STRAIN.1_000001 test protein\nATGGCTAAATAA\n>STRAIN.1_000002 test protein\nATGGCTAAATAA\n')
+
+    def test_bakta_wrong_ffn(self):
+        """Only entries with another prefix are skipped: a gene that is missing in the gbff is an error."""
+        src = self.write_bakta()
+        with open(f'{src}/annot.ffn', 'a') as f:
+            f.write('>STRAIN.1_00099 test protein\nATGGCTAAATAA\n')
+        with self.assertRaisesRegex(ValueError, 'STRAIN.1_00099'):
             self.import_genome(src, rename=True)
 
     def test_multiple_gbks(self):
@@ -131,9 +242,8 @@ class TestRealGenomes(ImportTestCase):
 
     @requires_test_data('no-underline')
     def test_no_underline(self):
-        """The contigs are called differently in the fna and the gbk."""
-        with self.assertRaisesRegex(AssertionError, 'different contig IDs'):
-            self.check('no-underline', 'BLU', 'BLU.1')
+        """The contigs are called differently in the fna and the gbk: they are matched by sequence."""
+        self.check('no-underline', 'BLU', 'BLU.1')
 
     @requires_test_data('prokka-good', 'alternative-config2.json')
     def test_advanced_config(self):
@@ -161,9 +271,8 @@ class TestRealGenomes(ImportTestCase):
 
     @requires_test_data('bakta', 'import-settings-bakta.json')
     def test_bakta(self):
-        """Bakta renames contigs by default, so its gbff does not match the original assembly."""
-        with self.assertRaisesRegex(AssertionError, 'different contig IDs'):
-            self.check('bakta', 'thomas', 'thomas-1.1', 'import-settings-bakta.json')
+        """The settings use the original assembly, but Bakta has renamed its contigs."""
+        self.check('bakta', 'thomas', 'thomas-1.1', 'import-settings-bakta.json')
 
     @requires_test_data('ncbi-convert/FAM3257.gbk')
     def test_ncbi(self):

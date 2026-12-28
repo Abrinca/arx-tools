@@ -4,13 +4,15 @@ import json
 import yaml
 import shutil
 import tempfile
+from collections import Counter
 from glob import glob
 from textwrap import shorten
 from typing import Union
+from Bio import SeqIO
 from schema import SchemaError
 
 from . import __folder_structure_version__
-from .utils import entrez_organism_to_taxid, GenomeFile, merge_json, get_folder_structure_version, WorkingDirectory, split_locus_tag
+from .utils import entrez_organism_to_taxid, GenomeFile, merge_json, get_folder_structure_version, WorkingDirectory, split_locus_tag, clean_locus_tag
 from .rename_genbank import GenBankFile
 from .rename_gff import GffFile
 from .rename_fasta import FastaFile
@@ -236,6 +238,55 @@ def autodetect_organism_genome(root_dir: str) -> (str, str):
     )
 
 
+def match_contigs(fna: str, gbk: str) -> dict:
+    """
+    Match the contigs of an assembly to those of a GenBank file. Names are only trusted if the sequences agree.
+    Otherwise, contigs are matched by sequence: Bakta, for example, renames contigs by default.
+
+    :returns: {fna contig ID (with gnl|X| prefix, if any): gbk contig ID}
+    :raises ImportException: unless both files contain exactly the same sequences
+    """
+    fna_contigs = [(rec.id, str(rec.seq).upper()) for rec in SeqIO.parse(fna, 'fasta')]
+    gbk_contigs = [(rec.id, str(rec.seq).upper()) for rec in SeqIO.parse(gbk, 'genbank')]
+    for file, contigs in ((fna, fna_contigs), (gbk, gbk_contigs)):
+        duplicates = _duplicates(id for id, _ in contigs)
+        if duplicates:
+            raise ImportException(f'{os.path.basename(file)} contains several contigs with the same ID: {_some(duplicates)}')
+
+    # Prokka writes FNA headers as "gnl|X|bare_id" while the GBK LOCUS line is just the bare id
+    by_name = {id: id.rsplit('|', 1)[-1] for id, _ in fna_contigs}
+    if sorted((by_name[id], seq) for id, seq in fna_contigs) == sorted(gbk_contigs):
+        return by_name
+
+    if sorted(seq for _, seq in fna_contigs) != sorted(seq for _, seq in gbk_contigs):
+        fna_names, gbk_names = set(by_name.values()), {id for id, _ in gbk_contigs}
+        gbk_seqs = dict(gbk_contigs)
+        raise ImportException(
+            f'FNA and GBK do not contain the same contigs.\n'
+            f'  FNA only: {_some(fna_names - gbk_names)}\n'
+            f'  GBK only: {_some(gbk_names - fna_names)}\n'
+            f'  Same ID, different sequence: '
+            f'{_some(by_name[id] for id, seq in fna_contigs if gbk_seqs.get(by_name[id], seq) != seq)}'
+        )
+
+    # contigs with identical sequences are interchangeable: pair them in file order
+    gbk_ids = {}
+    for id, seq in gbk_contigs:
+        gbk_ids.setdefault(seq, []).append(id)
+    matched = {id: gbk_ids[seq].pop(0) for id, seq in fna_contigs}
+    logging.warning(f'FNA and GBK use different contig IDs. Matched by sequence (FNA: GBK): {matched}')
+    return matched
+
+
+def _duplicates(ids) -> set:
+    return {id for id, n in Counter(ids).items() if n > 1}
+
+
+def _some(ids, n: int = 5) -> str:
+    ids = sorted(ids)
+    return f'{len(ids)}' + (f' ({", ".join(ids[:n])}{", ..." if len(ids) > n else ""})' if ids else '')
+
+
 def rename_all(root_dir: str, gbk: GenBankFile, files: [GenomeFile], new_prefix: str, old_prefix: str = None):
     if not old_prefix:
         old_prefix = gbk.detect_locus_tag_prefix()
@@ -391,6 +442,61 @@ def check_files_(genome_id: str, locus_tag_prefix: str, files: dict, custom_anno
     files['ffn'].validate_locus_tags(locus_tag_prefix=locus_tag_prefix)
     for ca in custom_annotations:
         ca.validate_locus_tags(locus_tag_prefix=locus_tag_prefix)
+    check_consistency(files, custom_annotations)
+
+
+def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
+    """
+    Ensure that all files describe the same genome as the GenBank file: the same contigs, and the same gene behind each
+    locus tag. The names alone do not show this, e.g. if the genes in one of the files are numbered differently.
+    """
+    problems = []
+
+    def check(file: GenomeFile, problem: str, ids) -> None:
+        ids = set(ids)
+        if ids:
+            problems.append(f'{os.path.basename(file.path)}: {problem}: {_some(ids)}')
+
+    contigs, locus_tags, proteins, genes = {}, set(), {}, {}
+    contig_ids = []
+    for rec in SeqIO.parse(files['gbk'].path, 'genbank'):
+        contig_ids.append(rec.id)
+        contigs[rec.id] = str(rec.seq).upper()
+        for feature in rec.features:
+            for locus_tag in feature.qualifiers.get('locus_tag', []):
+                locus_tags.add(locus_tag)
+                # the ffn may contain the sequence of any feature of the gene, e.g. of the mRNA
+                genes.setdefault(locus_tag, set()).add(str(feature.extract(rec.seq)).upper())
+                if feature.type == 'CDS' and 'translation' in feature.qualifiers:
+                    # eukaryotic genes can have several transcripts
+                    proteins.setdefault(locus_tag, set()).add(feature.qualifiers['translation'][0].upper().rstrip('*'))
+    check(files['gbk'], 'several contigs with the same ID', _duplicates(contig_ids))
+
+    def read_fasta(file: GenomeFile) -> dict:
+        records = [(clean_locus_tag(rec.id), str(rec.seq).upper()) for rec in SeqIO.parse(file.path, 'fasta')]
+        check(file, 'IDs that occur more than once', _duplicates(id for id, _ in records))
+        return dict(records)
+
+    fna = read_fasta(files['fna'])
+    check(files['fna'], 'contigs that are not in the GBK', fna.keys() - contigs.keys())
+    check(files['fna'], 'contigs of the GBK are missing', contigs.keys() - fna.keys())
+    check(files['fna'], 'contigs with another sequence than in the GBK',
+          (id for id in fna.keys() & contigs.keys() if fna[id] != contigs[id]))
+
+    for file, sequences in ((files['faa'], proteins), (files['ffn'], genes)):
+        found = read_fasta(file)
+        check(file, 'locus tags that are not in the GBK', found.keys() - locus_tags)
+        check(file, 'protein-coding genes of the GBK are missing', proteins.keys() - found.keys())
+        check(file, 'locus tags with another sequence than in the GBK',
+              (id for id in found.keys() & sequences.keys() if found[id].rstrip('*') not in sequences[id]))
+
+    for ca in custom_annotations:
+        with open(ca.path) as f:
+            ids = {clean_locus_tag(line.split('\t', 1)[0].strip()) for line in f if line.strip() and not line.startswith('#')}
+        check(ca, 'locus tags that are not in the GBK', ids - locus_tags)
+
+    if problems:
+        raise ImportException('The files do not belong together:\n  ' + '\n  '.join(problems))
 
 
 def import_genome(
@@ -487,28 +593,19 @@ def import_genome(
         if rename:
             logging.info('Normalizing locus tags and contig IDs.')
 
-            # If an fna is already present, match contigs by ID (not position) so the
+            # If an fna is already present, match contigs by content (not position) so the
             # canonical numbering follows GBK order and the fna gets renamed to match.
             _pre_fna = import_settings.find_file('fna', root_dir=work_dir, as_class=FastaFile, expected=False)
             if _pre_fna is not None:
-                fna_contig_ids = _pre_fna.get_contig_ids()
                 gbk_contig_ids = gbk.get_contig_ids()
-                # Prokka writes FNA headers as "gnl|X|bare_id" (e.g. "gnl|C|ALNJDMAK_1")
-                # while the GBK LOCUS line is just the bare id ("ALNJDMAK_1").
-                # Strip the gnl|X| prefix before comparing so Prokka genomes pass.
-                fna_contig_ids_norm = [cid.rsplit('|', 1)[1] if '|' in cid else cid for cid in fna_contig_ids]
-                assert set(fna_contig_ids_norm) == set(gbk_contig_ids), (
-                    f'FNA and GBK contain different contig IDs.\n'
-                    f'  FNA only: {set(fna_contig_ids_norm) - set(gbk_contig_ids)}\n'
-                    f'  GBK only: {set(gbk_contig_ids) - set(fna_contig_ids_norm)}'
-                )
+                fna_to_gbk = match_contigs(fna=_pre_fna.path, gbk=gbk.path)
                 # canonical IDs numbered by GBK order (consistent with the no-fna path)
                 contig_id_map = {
                     gbk_id: f'{genome}{contig_format.format(n=i + 1)}'
                     for i, gbk_id in enumerate(gbk_contig_ids)
                 }
                 tmp_fna = _pre_fna.path + '.renaming'
-                _pre_fna.rename_contig_ids(out=tmp_fna, new_ids=[contig_id_map[i] for i in fna_contig_ids_norm], update_path=False)
+                _pre_fna.rename_contig_ids(out=tmp_fna, new_ids=[contig_id_map[fna_to_gbk[i]] for i in _pre_fna.get_contig_ids()], update_path=False)
                 os.replace(tmp_fna, _pre_fna.path)
                 canonical_ids = [contig_id_map[i] for i in gbk_contig_ids]
             else:
@@ -521,8 +618,13 @@ def import_genome(
             # After normalization, rename provided gff/faa/ffn in-place using the exact locus tag map.
             # contig_map keys are bare GBK contig IDs; GffFile.rename_by_map strips gnl|X| prefix before lookup.
             _annotation_tool = gbk.detect_annotation_tool()
+            # Files can be in subfolders, depending on the import settings.
+            def files_to_rename(type_: str, pattern: str) -> [str]:
+                with WorkingDirectory(work_dir):
+                    return sorted({os.path.normpath(f) for f in import_settings.find_files(type_, work_dir) + glob(pattern)})
+
             with WorkingDirectory(work_dir):
-                for _gff_name in glob('*.gff'):
+                for _gff_name in files_to_rename('gff', '*.gff'):
                     _gff = GffFile(os.path.join(work_dir, _gff_name))
                     _tmp = _gff.path + '.renaming'
                     _gff.rename_by_map(out=_tmp, lt_map=lt_map, contig_id_map=contig_map, update_path=False)
@@ -538,11 +640,11 @@ def import_genome(
                     if _annotation_tool == 'bakta' and lt_map
                     else None
                 )
-                for _fasta_pattern, _label, _old_prefix in (
-                    ('*.faa', 'FAA', None),
-                    ('*.ffn', 'FFN', _ffn_old_prefix),
+                for _type, _label, _old_prefix in (
+                    ('faa', 'FAA', None),
+                    ('ffn', 'FFN', _ffn_old_prefix),
                 ):
-                    for _fasta_name in glob(_fasta_pattern):
+                    for _fasta_name in files_to_rename(_type, f'*.{_type}'):
                         _fasta = FastaFile(os.path.join(work_dir, _fasta_name))
                         _tmp = _fasta.path + '.renaming'
                         _fasta.rename_by_map(out=_tmp, lt_map=lt_map, update_path=False, old_locus_tag_prefix=_old_prefix)

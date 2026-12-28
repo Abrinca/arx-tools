@@ -110,7 +110,7 @@ class FolderStructureTestCase(unittest.TestCase):
         return f'{self.fs}/organisms/{organism}/genomes/{genome}'
 
 
-def write_import_dir(path: str, contigs: list[tuple[str, list[str]]], strain: str = 'STRAIN') -> str:
+def write_import_dir(path: str, contigs: list[tuple[str, list[str]]], strain: str = 'STRAIN', comment: str = None) -> str:
     """
     Write a folder with one GenBank file that import_genome can import without network access: the taxid is in the
     source feature, like in PGAP files. contigs: [(contig_id, [locus_tag, ...]), ...]
@@ -121,6 +121,9 @@ def write_import_dir(path: str, contigs: list[tuple[str, list[str]]], strain: st
         gene = 'ATGGCTAAATAA'  # MAK*
         rec = SeqRecord(Seq(gene * max(1, len(locus_tags))), id=contig_id, name=contig_id, description='')
         rec.annotations['molecule_type'] = 'DNA'
+        if comment:
+            rec.annotations['comment'] = comment
+            rec.annotations['date'] = '28-DEC-2026'
         rec.features.append(SeqFeature(FeatureLocation(0, len(rec.seq), strand=1), type='source', qualifiers={
             'organism': ['Mycoplasmoides genitalium'], 'strain': [strain], 'db_xref': ['taxon:2097']}))
         for i, locus_tag in enumerate(locus_tags):

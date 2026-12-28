@@ -72,7 +72,7 @@ class FastaFile(GenomeFile):
         if skipped:
             logging.warning(
                 f'{os.path.basename(self.path)}: skipped {len(skipped)} FFN entries not present in the GBK '
-                f'(e.g. Bakta regulatory features): {skipped[:5]}{"..." if len(skipped) > 5 else ""}'
+                f'(e.g. Bakta regulatory features): {", ".join(skipped)}'
             )
         if update_path:
             self.path = out

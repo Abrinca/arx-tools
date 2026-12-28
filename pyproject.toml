@@ -41,6 +41,7 @@ rename_gff = "arx_tools.rename_gff:main"
 init_orthofinder = "arx_tools.init_orthofinder:main"
 import_orthofinder = "arx_tools.import_orthofinder:main"
 folder_looper = "arx_tools.folder_looper:main"
+check_folder_structure = "arx_tools.check_folder_structure:main"
 update_folder_structure = "arx_tools.update_folder_structure:main"
 
 [build-system]

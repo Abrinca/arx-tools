@@ -449,6 +449,8 @@ def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
     """
     Ensure that all files describe the same genome as the GenBank file: the same contigs, and the same gene behind each
     locus tag. The names alone do not show this, e.g. if the genes in one of the files are numbered differently.
+
+    Only the files that are passed are checked; 'gbk' is required.
     """
     problems = []
 
@@ -477,13 +479,17 @@ def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
         check(file, 'IDs that occur more than once', _duplicates(id for id, _ in records))
         return dict(records)
 
-    fna = read_fasta(files['fna'])
-    check(files['fna'], 'contigs that are not in the GBK', fna.keys() - contigs.keys())
-    check(files['fna'], 'contigs of the GBK are missing', contigs.keys() - fna.keys())
-    check(files['fna'], 'contigs with another sequence than in the GBK',
-          (id for id in fna.keys() & contigs.keys() if fna[id] != contigs[id]))
+    if 'fna' in files:
+        fna = read_fasta(files['fna'])
+        check(files['fna'], 'contigs that are not in the GBK', fna.keys() - contigs.keys())
+        check(files['fna'], 'contigs of the GBK are missing', contigs.keys() - fna.keys())
+        check(files['fna'], 'contigs with another sequence than in the GBK',
+              (id for id in fna.keys() & contigs.keys() if fna[id] != contigs[id]))
 
-    for file, sequences in ((files['faa'], proteins), (files['ffn'], genes)):
+    for type_, sequences in (('faa', proteins), ('ffn', genes)):
+        if type_ not in files:
+            continue
+        file = files[type_]
         found = read_fasta(file)
         check(file, 'locus tags that are not in the GBK', found.keys() - locus_tags)
         check(file, 'protein-coding genes of the GBK are missing', proteins.keys() - found.keys())

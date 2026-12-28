@@ -16,6 +16,14 @@ init_folder_structure
 import_genome --import_dir=/path/to/genome/data --organism STRAIN --genome STRAIN.1
 ```
 
+## Check a folder structure
+
+Check that the assembly, proteins, genes and annotations of each genome match its GenBank file. Nothing is changed.
+
+```bash
+check_folder_structure --folder_structure_dir=/path/to/folder_structure
+```
+
 ## Documentation
 
 📖 **Documentation:** [docs.abrinca.com/tools](https://docs.abrinca.com/tools/)

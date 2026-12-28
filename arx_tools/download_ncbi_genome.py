@@ -1,4 +1,5 @@
 import os
+import shutil
 import logging
 from urllib import request
 from tempfile import TemporaryDirectory
@@ -7,6 +8,8 @@ from .reindex_assembly import reindex_assembly
 from .rename_genbank import GenBankFile
 from .rename_gff import GffFile
 from .genbank_to_fasta import GenBankToFasta
+
+DOWNLOAD_TIMEOUT = 60  # seconds without any data from the server
 
 
 def get_record_id(assembly_name: str) -> str:
@@ -43,14 +46,16 @@ def download_ncbi_file(record_id: str, out: str, file: str):
     assert url.startswith('ftp://ftp.ncbi.nlm.nih.gov/genomes'), f'Url does not match: {url=}'
 
     assembly_label = os.path.basename(url)
-    ftp_link = os.path.join(url, assembly_label + file)
-    logging.info(f'Extracted {ftp_link=} from {record_id=}')
+    # NCBI lists FTP links, but the server offers the same files over HTTPS. FTP transfers can hang at the end.
+    link = os.path.join(url, assembly_label + file).replace('ftp://', 'https://', 1)
+    logging.info(f'Extracted {link=} from {record_id=}')
 
     with TemporaryDirectory() as tempdir:
         # download
         gz_file = f'{tempdir}/{assembly_label}.{file}.gz'
-        request.urlretrieve(ftp_link, gz_file)
-        logging.info(f'Downloaded {ftp_link=}')
+        with request.urlopen(link, timeout=DOWNLOAD_TIMEOUT) as response, open(gz_file, 'wb') as f:
+            shutil.copyfileobj(response, f)
+        logging.info(f'Downloaded {link=}')
 
         # decompress
         decompress_gz(gz=gz_file, out=out)

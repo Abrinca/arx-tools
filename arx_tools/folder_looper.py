@@ -176,10 +176,10 @@ def loop(folder_structure_dir: str = None, what: str = 'genomes', skip_ignored: 
         folder_structure_dir = os.environ.get('FOLDER_STRUCTURE')
 
     folder_looper = FolderLooper(folder_structure_dir)
-    if what == 'genomes':
+    if what == 'organisms':
         for organism in folder_looper.organisms(skip_ignored=skip_ignored, sanity_check=sanity_check):
             print(organism.path)
-    elif what == 'organisms':
+    elif what == 'genomes':
         for genome in folder_looper.genomes(skip_ignored=skip_ignored, sanity_check=sanity_check, representatives_only=representatives_only):
             print(genome.path)
     else:

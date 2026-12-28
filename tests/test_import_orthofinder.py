@@ -1,26 +1,65 @@
 import os
+import tempfile
 from unittest import TestCase
-from arx_tools.import_orthofinder import import_orthofinder
+from arx_tools.import_orthofinder import OrthogroupToGeneName, import_orthofinder
 
-ROOT = os.path.dirname(os.path.dirname(__file__))
-FOLDER_STRUCTURE = f'{ROOT}/folder_structure'
+FASTAS = {
+    'A': '>A_1 kinase [Foo bar]\nMAA\n>A_2 lyase [Foo bar]\nMAA\n>A_3 kinase-like [Foo bar]\nMAA\n',
+    'B': '>gnl|X|B_1 kinase [Foo bar]\nMAA\n',
+    'C': '>C_1 unassigned [Foo bar]\nMAA\n',  # no gene in any orthogroup: column is entirely empty
+}
+OG_TSV = (
+    'Orthogroup\tA\tB\tC\n'
+    'OG0\tA_1, A_3\tgnl|X|B_1\t\n'
+    'OG1\tA_2\t\t\n'
+)
+HOG_TSV = (
+    'HOG\tOG\tGene Tree Parent Clade\tA\tB\tC\n'
+    'N0.HOG0\tOG0\tn0\tA_1, A_3\tgnl|X|B_1\t\n'
+    'N0.HOG1\tOG1\tn0\tA_2\t\t\n'
+)
+
+
+def _write(path: str, content: str) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as f:
+        f.write(content)
+
+
+def _read(path: str) -> str:
+    with open(path) as f:
+        return f.read()
 
 
 class Test(TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        self.fasta_dir = f'{self.root}/OrthoFinder/fastas'
+        results = f'{self.fasta_dir}/OrthoFinder/Results_Jan01'
+        self.og_tsv = f'{results}/Orthogroups/Orthogroups.tsv'
+        for strain, fasta in FASTAS.items():
+            _write(f'{self.fasta_dir}/{strain}.faa', fasta)
+        _write(self.og_tsv, OG_TSV)
+        _write(f'{results}/Phylogenetic_Hierarchical_Orthogroups/N0.tsv', HOG_TSV)
+        os.makedirs(f'{self.root}/orthologs')
+        os.makedirs(f'{self.root}/annotation-descriptions')
+
+    def _check(self, which: str, prefix: str):
+        import_orthofinder(folder_structure_dir=self.root, which=which)
+        self.assertEqual(_read(f'{self.root}/orthologs/orthologs.tsv'),
+                         f'{prefix}0\tA_1, A_3, B_1\n{prefix}1\tA_2\n')
+        self.assertEqual(_read(f'{self.root}/annotation-descriptions/OL.tsv'),
+                         f'{prefix}0\tkinase\n{prefix}1\tlyase\n')
+
     def test_import_orthofinder_hog(self):
-        import_orthofinder(
-            folder_structure_dir=FOLDER_STRUCTURE,
-            fasta_dir='/home/thomas/PycharmProjects/opengenomebrowser/folder_structure/OrthoFinder/fastas',
-            out_annotations=f'{ROOT}/folder_structure/orthologs/orthologs.tsv',
-            out_descriptions=f'{ROOT}/folder_structure/annotation-descriptions/OL.tsv',
-            which='hog'
-        )
+        self._check('hog', 'N0.HOG')
 
     def test_import_orthofinder_og(self):
-        import_orthofinder(
-            folder_structure_dir=FOLDER_STRUCTURE,
-            fasta_dir='/home/thomas/PycharmProjects/opengenomebrowser/folder_structure/OrthoFinder/fastas',
-            out_annotations=f'{ROOT}/folder_structure/orthologs/orthologs.tsv',
-            out_descriptions=f'{ROOT}/folder_structure/annotation-descriptions/OL.tsv',
-            which='og'
-        )
+        self._check('og', 'OG')
+
+    def test_majority_dict(self):
+        otg = OrthogroupToGeneName(self.fasta_dir, file_endings='faa')
+        otg.load_og(self.og_tsv)
+        self.assertEqual(otg.majority_dict(), {'OG0': 'kinase', 'OG1': 'lyase'})

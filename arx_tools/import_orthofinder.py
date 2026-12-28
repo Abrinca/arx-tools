@@ -16,7 +16,7 @@ class OrthogroupToGeneName:
         return {
             orthogroup: majority_name
             for orthogroup, majority_name
-            in self.majority_df['Best Gene Name'].iteritems()
+            in self.majority_df['Best Gene Name'].items()
         }
 
     def save_majority_df(self, out_file: str):
@@ -68,7 +68,7 @@ class OrthogroupToGeneName:
         # read "Orthogroups.tsv"
         gene_ids_df = pd.read_csv(og_tsv, sep='\t', dtype=str)
         gene_ids_df.set_index('Orthogroup', inplace=True)
-        gene_ids_df = gene_ids_df.applymap(
+        gene_ids_df = gene_ids_df.map(
             lambda x: [] if pd.isnull(x) else [clean_locus_tag(locus_tag) for locus_tag in x.split(', ')])
 
         self.gene_ids_df = gene_ids_df
@@ -81,7 +81,7 @@ class OrthogroupToGeneName:
         gene_ids_df = pd.read_csv(n0_tsv, sep='\t', dtype=str)
         gene_ids_df.set_index('HOG', inplace=True)
         gene_ids_df.drop(columns=['OG', 'Gene Tree Parent Clade'], inplace=True)
-        gene_ids_df = gene_ids_df.applymap(
+        gene_ids_df = gene_ids_df.map(
             lambda x: [] if pd.isnull(x) else [clean_locus_tag(locus_tag) for locus_tag in x.split(', ')])
 
         self.gene_ids_df = gene_ids_df

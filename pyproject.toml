@@ -11,9 +11,10 @@ authors = [
 classifiers = [
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "pandas",
+    "pandas>=2.1",
     "biopython",
     "bcbio-gff",
     "fire",

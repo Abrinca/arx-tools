@@ -5,6 +5,9 @@ import os
 import shutil
 
 from Bio import SeqIO
+from Bio.Seq import Seq
+from Bio.SeqFeature import FeatureLocation, SeqFeature
+from Bio.SeqRecord import SeqRecord
 
 from arx_tools.check_v3 import check_genome_v3
 from arx_tools.import_genome import import_genome
@@ -14,7 +17,8 @@ from helpers import FolderStructureTestCase, TEST_DATA, requires_test_data, writ
 logging.basicConfig(level=logging.INFO)
 
 # the package has a function of this name
-ImportException = importlib.import_module('arx_tools.import_genome').ImportException
+_module = importlib.import_module('arx_tools.import_genome')
+ImportException, find_duplicate_names = _module.ImportException, _module.find_duplicate_names
 
 
 def write_fasta(path: str, records: list[tuple[str, str]]):
@@ -149,6 +153,35 @@ class TestImport(ImportTestCase):
         with self.assertRaisesRegex(ImportException, 'annot.KG: .*STRAIN.1_000009'):
             self.import_genome(src)
         self.assertFalse(os.path.exists(self.genome_dir('STRAIN', 'STRAIN.1')))
+
+    def test_duplicate_names_in_gbk(self):
+        """The names must be unique, also before renaming: genes with the same name would get the same new name."""
+        a, b = 'STRAIN.1_000001', 'STRAIN.1_000002'
+        for name, contigs, error in [
+            ('same contig', [('STRAIN.1_scf1', [a, a])], f'same locus tag: 1 .{a}'),
+            ('other contig', [('STRAIN.1_scf1', [a]), ('STRAIN.1_scf2', [a])], f'same locus tag: 1 .{a}'),
+            ('contigs', [('STRAIN.1_scf1', [a]), ('STRAIN.1_scf1', [b])], 'same ID: 1 .STRAIN.1_scf1'),
+        ]:
+            src = write_import_dir(f'{self.tmp}/{name}', contigs)
+            for rename in (False, True):
+                with self.subTest(name, rename=rename), self.assertRaisesRegex(ImportException, error):
+                    self.import_genome(src, rename=rename)
+        self.assertFalse(os.path.exists(self.genome_dir('STRAIN', 'STRAIN.1')))
+
+    def test_find_duplicate_names(self):
+        """A gene can have several features, with or without a gene feature."""
+        def duplicates(*features) -> set:
+            rec = SeqRecord(Seq('A' * 100), id='contig')
+            rec.features = [SeqFeature(FeatureLocation(start, end, strand), type=type_, qualifiers={'locus_tag': ['A_1']})
+                            for type_, start, end, strand in features]
+            return find_duplicate_names([rec])[1]
+
+        gene, cds = ('gene', 0, 60, 1), ('CDS', 0, 30, 1)
+        for features in ([gene, cds], [gene, cds, ('CDS', 40, 60, 1)], [cds, ('CDS', 9, 30, 1)], [cds, ('misc_feature', 50, 60, 1)]):
+            self.assertEqual(duplicates(*features), set(), features)
+        for features in ([gene, gene], [cds, ('CDS', 40, 60, 1)], [cds, ('tRNA', 40, 60, 1)], [cds, ('CDS', 9, 30, -1)],
+                         [('CDS', 70, 90, 1), gene]):
+            self.assertEqual(duplicates(*features), {'A_1'}, features)
 
     def test_rename_files_in_subfolders(self):
         """

@@ -445,6 +445,33 @@ def check_files_(genome_id: str, locus_tag_prefix: str, files: dict, custom_anno
     check_consistency(files, custom_annotations)
 
 
+def find_duplicate_names(records: list) -> (set, set):
+    """
+    Find names that are used for several contigs or genes in a GenBank file.
+
+    The features of one gene (gene, CDS, transcripts, ...) share a locus tag. It is a duplicate if there are several gene
+    features, or if the features do not overlap. (Not all tools write gene features.)
+
+    :returns: contig IDs, locus tags
+    """
+    genes = {}  # {locus tag: [(is gene feature, contig index, start, end, strand), ...]}
+    for i, rec in enumerate(records):
+        for feature in rec.features:
+            if feature.type in ('gene', 'CDS', 'tRNA', 'rRNA', 'tmRNA', 'ncRNA'):
+                location = feature.location
+                for locus_tag in feature.qualifiers.get('locus_tag', []):
+                    genes.setdefault(locus_tag, []).append(
+                        (feature.type == 'gene', i, int(location.start), int(location.end), location.strand))
+
+    def is_duplicate(features: list) -> bool:
+        if sum(is_gene for is_gene, *_ in features) > 1:
+            return True
+        (_, contig, start, end, strand), *others = sorted(features, key=lambda f: not f[0])  # gene feature first
+        return any(c != contig or s >= end or e <= start or (strand and st and st != strand) for _, c, s, e, st in others)
+
+    return _duplicates(rec.id for rec in records), {tag for tag, features in genes.items() if is_duplicate(features)}
+
+
 def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
     """
     Ensure that all files describe the same genome as the GenBank file: the same contigs, and the same gene behind each
@@ -460,9 +487,8 @@ def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
             problems.append(f'{os.path.basename(file.path)}: {problem}: {_some(ids)}')
 
     contigs, locus_tags, proteins, genes = {}, set(), {}, {}
-    contig_ids = []
-    for rec in SeqIO.parse(files['gbk'].path, 'genbank'):
-        contig_ids.append(rec.id)
+    records = list(SeqIO.parse(files['gbk'].path, 'genbank'))
+    for rec in records:
         contigs[rec.id] = str(rec.seq).upper()
         for feature in rec.features:
             for locus_tag in feature.qualifiers.get('locus_tag', []):
@@ -472,7 +498,9 @@ def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
                 if feature.type == 'CDS' and 'translation' in feature.qualifiers:
                     # eukaryotic genes can have several transcripts
                     proteins.setdefault(locus_tag, set()).add(feature.qualifiers['translation'][0].upper().rstrip('*'))
-    check(files['gbk'], 'several contigs with the same ID', _duplicates(contig_ids))
+    duplicate_contigs, duplicate_genes = find_duplicate_names(records)
+    check(files['gbk'], 'several contigs with the same ID', duplicate_contigs)
+    check(files['gbk'], 'several genes with the same locus tag', duplicate_genes)
 
     def read_fasta(file: GenomeFile) -> dict:
         records = [(clean_locus_tag(rec.id), str(rec.seq).upper()) for rec in SeqIO.parse(file.path, 'fasta')]
@@ -598,6 +626,15 @@ def import_genome(
 
         if rename:
             logging.info('Normalizing locus tags and contig IDs.')
+
+            # check this first: genes with the same name would get the same new name
+            duplicate_contigs, duplicate_genes = find_duplicate_names(list(SeqIO.parse(gbk.path, 'genbank')))
+            if duplicate_contigs or duplicate_genes:
+                raise ImportException(
+                    f'The names in {os.path.basename(gbk.path)} are not unique.\n'
+                    f'  Several contigs with the same ID: {_some(duplicate_contigs)}\n'
+                    f'  Several genes with the same locus tag: {_some(duplicate_genes)}'
+                )
 
             # If an fna is already present, match contigs by content (not position) so the
             # canonical numbering follows GBK order and the fna gets renamed to match.

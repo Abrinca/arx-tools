@@ -2,6 +2,7 @@ import logging
 from re import compile
 from datetime import datetime
 from functools import cached_property
+from itertools import islice
 
 from .utils import GenomeFile, split_locus_tag, clean_locus_tag, get_cog_categories, get_cog_id_to_category
 
@@ -83,7 +84,7 @@ class EggnogFile(GenomeFile):
 
     def date(self) -> datetime:
         with open(self.path) as f:
-            head = [next(f) for x in range(4)]
+            head = list(islice(f, 4))
 
         try:
             if head[0].startswith('##'):
@@ -96,6 +97,16 @@ class EggnogFile(GenomeFile):
             logging.info(f'Failed to extract datetime from eggNOG file. {e}')
 
         return super().date()  # use creation date of file
+
+    def is_v3(self) -> bool:
+        """Whether the file was written by eggNOG-mapper 3, according to the version or the column names."""
+        with open(self.path) as f:
+            for _, line in zip(range(MAX_HEADER_LINES), f):
+                if not line.startswith('#'):
+                    return False
+                if 'emapper-3' in line or line == EGGNOG_VERSIONS['eggnog-3.0.0']:
+                    return True
+        return False
 
     @cached_property
     def custom_annotation_type(self) -> str:

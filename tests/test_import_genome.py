@@ -11,6 +11,7 @@ from Bio.SeqRecord import SeqRecord
 
 from arx_tools.check_v3 import check_genome_v3
 from arx_tools.import_genome import import_genome
+from arx_tools.rename_eggnog import EGGNOG_VERSIONS
 
 from helpers import FolderStructureTestCase, TEST_DATA, requires_test_data, write_import_dir
 
@@ -182,6 +183,23 @@ class TestImport(ImportTestCase):
         for features in ([gene, gene], [cds, ('CDS', 40, 60, 1)], [cds, ('tRNA', 40, 60, 1)], [cds, ('CDS', 9, 30, -1)],
                          [('CDS', 70, 90, 1), gene]):
             self.assertEqual(duplicates(*features), {'A_1'}, features)
+
+    def test_eggnog_3_is_refused(self):
+        src = write_import_dir(f'{self.tmp}/import', [('STRAIN.1_scf1', ['STRAIN.1_000001'])])
+        v2, v3 = EGGNOG_VERSIONS['eggnog-2.1.2'], EGGNOG_VERSIONS['eggnog-3.0.0']
+        for name, header in {'version': f'## emapper-3.0.1\n{v2}', 'columns': v3, 'both': f'## emapper-3.0.0\n##\n{v3}'}.items():
+            with open(f'{src}/annot.emapper.annotations', 'w') as f:
+                f.write(header + 'STRAIN.1_000001' + '\t-' * 21 + '\n')
+            for rename in (False, True):
+                with self.subTest(name, rename=rename), \
+                        self.assertRaisesRegex(ImportException, 'annot.emapper.annotations: eggNOG-mapper 3 is not supported yet'):
+                    self.import_genome(src, rename=rename, check_files=False)
+        self.assertFalse(os.path.exists(self.genome_dir('STRAIN', 'STRAIN.1')))
+
+        with open(f'{src}/annot.emapper.annotations', 'w') as f:
+            f.write(f'## emapper-2.1.12\n{v2}STRAIN.1_000001' + '\t-' * 20 + '\n')
+        with open(f'{self.import_genome(src)}/genome.json') as f:
+            self.assertEqual(json.load(f)['custom_annotations'][0]['type'], 'eggnog-2.1.2')
 
     def test_rename_files_in_subfolders(self):
         """

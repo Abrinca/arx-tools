@@ -200,6 +200,9 @@ class ImportSettings:
 
         eggnog_file = self.find_file(type_='eggnog', root_dir=root_dir, as_class=EggnogFile, expected=False)
         if eggnog_file:
+            if eggnog_file.is_v3():
+                raise ImportException(
+                    f'{os.path.basename(eggnog_file.path)}: eggNOG-mapper 3 is not supported yet, please use version 2.')
             annotations.append(eggnog_file)
 
         with WorkingDirectory(root_dir):

@@ -191,9 +191,9 @@ def init_folder_structure(folder_structure_dir: str = None) -> None:
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(init_folder_structure)
+    run_cli(init_folder_structure)
 
 
 if __name__ == '__main__':

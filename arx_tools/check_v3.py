@@ -8,7 +8,6 @@ from Bio import SeqIO
 
 from .utils import contig_format_to_regex
 
-_GENE_DIGITS = 5
 _DEFAULT_CONTIG_FORMAT = '_scf{n}'
 
 
@@ -55,7 +54,7 @@ def check_genome_v3(
     with open(json_path) as f:
         genome_json = json.load(f)
 
-    gene_pattern = re.compile(rf'^{re.escape(genome_id)}_\d{{{_GENE_DIGITS},}}$')
+    gene_pattern = re.compile(rf'^{re.escape(genome_id)}_\d+$')
     contig_pattern = re.compile(rf'^{re.escape(genome_id)}{contig_format_to_regex(contig_format)}$')
 
     gbk_filename = genome_json.get('cds_tool_gbk_file')
@@ -120,7 +119,7 @@ def check_genome_v3(
 
 def seq_file_has_non_v3_locus_tags(path: str, genome_id: str) -> bool:
     """Return True if any FASTA header in path has a non-v3 locus tag."""
-    pattern = re.compile(rf'^{re.escape(genome_id)}_\d{{{_GENE_DIGITS},}}$')
+    pattern = re.compile(rf'^{re.escape(genome_id)}_\d+$')
     with open(path) as f:
         for line in f:
             if line.startswith('>'):

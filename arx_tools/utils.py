@@ -1,4 +1,6 @@
+import functools
 import gzip
+import inspect
 import json
 import logging
 import os
@@ -21,6 +23,43 @@ COG_CATEGORIES_JSON = f'{PACKAGE_ROOT}/data/COG_categories.json'
 COG_ID_TO_CATEGORY_JSON = f'{PACKAGE_ROOT}/data/COG_id_to_category.json'
 for f in [ANNOTATIONS_JSON, COG_CATEGORIES_JSON, COG_ID_TO_CATEGORY_JSON]:
     assert os.path.isfile(f), f'Package is poorly configured: file is missing: {f}'
+
+
+def run_cli(component) -> None:
+    """
+    Run a function, or a dictionary of functions, on the command line.
+
+    Fire guesses the type of each argument: it would turn the genome name 117.10 into the number 117.1, and
+    --rename=false into the text 'false', which counts as true. Here, the type annotations decide.
+    """
+    import fire
+
+    def parse_str(value: str):
+        return None if value == 'None' else value
+
+    def parse_bool(value: str) -> bool:
+        if value.lower() not in ('true', 'false'):
+            raise ValueError(f'Expected true or false, got {value!r}')
+        return value.lower() == 'true'
+
+    def with_types(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            return fn(*args, **kwargs)
+
+        wrapper.__signature__ = inspect.signature(fn)
+        del wrapper.__wrapped__  # Fire would list it as a subcommand
+
+        parsers = {str: parse_str, bool: parse_bool}
+        return fire.decorators.SetParseFns(**{
+            name: parsers[parameter.annotation] for name, parameter in inspect.signature(fn).parameters.items()
+            if parameter.annotation in parsers
+        })(wrapper)
+
+    if isinstance(component, dict):
+        fire.Fire({name: with_types(fn) for name, fn in component.items()})
+    else:
+        fire.Fire(with_types(component))
 
 
 class WorkingDirectory:
@@ -88,7 +127,7 @@ class GenomeFile:
         return old_locus_tag_prefix
 
     def date(self) -> datetime:
-        return get_ctime(file=self.path)
+        return get_mtime(file=self.path)
 
     def date_str(self) -> str:
         """
@@ -141,10 +180,9 @@ def date_to_string(dt: datetime) -> str:
     return dt.strftime('%Y-%m-%d')
 
 
-def get_ctime(file: str) -> datetime:
-    ctime = os.path.getctime(file)
-    dt = datetime.fromtimestamp(ctime)
-    return dt
+def get_mtime(file: str) -> datetime:
+    """When the content was last changed. (Unlike ctime, this survives copying the file with copy2.)"""
+    return datetime.fromtimestamp(os.path.getmtime(file))
 
 
 def is_valid_date(date: str) -> bool:

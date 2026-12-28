@@ -188,6 +188,9 @@ class ImportSettings:
                 abs_path = os.path.join(root_dir, preferred[0])
                 return as_class(abs_path) if as_class else abs_path
 
+        if len(files) > 1:
+            raise ImportException(f'Found {len(files)} {type_} files, but only one can be used: {", ".join(sorted(files))}')
+
         if expected:
             raise AssertionError(
                 f'Error: found {len(files)} files of {type_=}: {files=}')
@@ -384,8 +387,9 @@ def gather_metadata(import_settings: ImportSettings, root_dir: str, files: [Geno
         organism_yaml, genome_yaml = load_yaml_metadata(import_settings.find_file(type_='yaml', root_dir=root_dir))
         organism_json.update(organism_yaml)
         genome_json.update(genome_yaml)
-    except AssertionError as e:
-        logging.info(f'Failed to load metadata from yaml: {e}')
+    except (AssertionError, ImportException) as e:
+        yaml_files = import_settings.find_files('yaml', root_dir)
+        logging.log(logging.WARNING if yaml_files else logging.INFO, f'Failed to load metadata from yaml: {e}')
 
     # add *.gbk
     organism_gbk, genome_gbk = files['gbk'].metadata()
@@ -393,11 +397,12 @@ def gather_metadata(import_settings: ImportSettings, root_dir: str, files: [Geno
     genome_json.update(genome_gbk)
 
     # add _busco.txt
-    try:
-        busco_file = import_settings.find_file(type_='busco', root_dir=root_dir)
-        genome_json['BUSCO'] = parse_busco(busco_file)
-    except AssertionError:
-        pass
+    busco_file = import_settings.find_file(type_='busco', root_dir=root_dir, expected=False)
+    if busco_file is not None:
+        try:
+            genome_json['BUSCO'] = parse_busco(busco_file)
+        except Exception as e:
+            raise ImportException(f'Failed to read the BUSCO file {os.path.basename(busco_file)}: {e}') from e
 
     # add COG from eggnog
     genome_json.update(load_cog_metadata(custom_annotations))
@@ -448,6 +453,23 @@ def check_files_(genome_id: str, locus_tag_prefix: str, files: dict, custom_anno
     check_consistency(files, custom_annotations)
 
 
+RNA_TYPES = ('tRNA', 'rRNA', 'tmRNA', 'ncRNA')
+
+
+def find_genes_without_locus_tag(records: list) -> (list, list):
+    """
+    Arx identifies genes by their locus tag: genes without one would be lost.
+
+    :returns: positions of coding genes, and of RNA genes
+    """
+    def positions(types: tuple) -> list:
+        return [f'{rec.id}:{int(feature.location.start) + 1}..{int(feature.location.end)}'
+                for rec in records for feature in rec.features
+                if feature.type in types and not feature.qualifiers.get('locus_tag')]
+
+    return positions(('CDS',)), positions(RNA_TYPES)
+
+
 def find_duplicate_names(records: list) -> (set, set):
     """
     Find names that are used for several contigs or genes in a GenBank file.
@@ -460,7 +482,7 @@ def find_duplicate_names(records: list) -> (set, set):
     genes = {}  # {locus tag: [(is gene feature, contig index, start, end, strand), ...]}
     for i, rec in enumerate(records):
         for feature in rec.features:
-            if feature.type in ('gene', 'CDS', 'tRNA', 'rRNA', 'tmRNA', 'ncRNA'):
+            if feature.type in ('gene', 'CDS', *RNA_TYPES):
                 location = feature.location
                 for locus_tag in feature.qualifiers.get('locus_tag', []):
                     genes.setdefault(locus_tag, []).append(
@@ -473,6 +495,24 @@ def find_duplicate_names(records: list) -> (set, set):
         return any(c != contig or s >= end or e <= start or (strand and st and st != strand) for _, c, s, e, st in others)
 
     return _duplicates(rec.id for rec in records), {tag for tag, features in genes.items() if is_duplicate(features)}
+
+
+def check_gbk_names(records: list, file: str) -> None:
+    """Ensure that all genes have a locus tag, and that the names of contigs and genes are unique."""
+    duplicate_contigs, duplicate_genes = find_duplicate_names(records)
+    coding, rna = find_genes_without_locus_tag(records)
+    n_genes = sum(1 for rec in records for feature in rec.features if feature.qualifiers.get('locus_tag'))
+    problems = [f'{problem}: {_some(ids)}' for problem, ids in (
+        ('several contigs with the same ID', duplicate_contigs),
+        ('several genes with the same locus tag', duplicate_genes),
+        ('coding genes without a locus tag', coding),
+    ) if ids]
+    if not n_genes:
+        problems.append('no genes with a locus tag')
+    if problems:
+        raise ImportException(f'{os.path.basename(file)} cannot be used:\n  ' + '\n  '.join(problems))
+    if rna:
+        logging.warning(f'{os.path.basename(file)}: RNA genes without a locus tag will be missing in Arx: {_some(rna)}')
 
 
 def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
@@ -501,9 +541,10 @@ def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
                 if feature.type == 'CDS' and 'translation' in feature.qualifiers:
                     # eukaryotic genes can have several transcripts
                     proteins.setdefault(locus_tag, set()).add(feature.qualifiers['translation'][0].upper().rstrip('*'))
-    duplicate_contigs, duplicate_genes = find_duplicate_names(records)
-    check(files['gbk'], 'several contigs with the same ID', duplicate_contigs)
-    check(files['gbk'], 'several genes with the same locus tag', duplicate_genes)
+    try:
+        check_gbk_names(records, files['gbk'].path)
+    except ImportException as e:
+        problems.append(str(e))
 
     def read_fasta(file: GenomeFile) -> dict:
         records = [(clean_locus_tag(rec.id), str(rec.seq).upper()) for rec in SeqIO.parse(file.path, 'fasta')]
@@ -631,17 +672,11 @@ def import_genome(
             logging.info('Normalizing locus tags and contig IDs.')
 
             # check this first: genes with the same name would get the same new name
-            duplicate_contigs, duplicate_genes = find_duplicate_names(list(SeqIO.parse(gbk.path, 'genbank')))
-            if duplicate_contigs or duplicate_genes:
-                raise ImportException(
-                    f'The names in {os.path.basename(gbk.path)} are not unique.\n'
-                    f'  Several contigs with the same ID: {_some(duplicate_contigs)}\n'
-                    f'  Several genes with the same locus tag: {_some(duplicate_genes)}'
-                )
+            check_gbk_names(list(SeqIO.parse(gbk.path, 'genbank')), gbk.path)
 
             # If an fna is already present, match contigs by content (not position) so the
             # canonical numbering follows GBK order and the fna gets renamed to match.
-            _pre_fna = import_settings.find_file('fna', root_dir=work_dir, as_class=FastaFile, expected=False)
+            _pre_fna = import_settings.find_file('fna', root_dir=work_dir, as_class=FastaFile, expected=False, prefer=base)
             if _pre_fna is not None:
                 gbk_contig_ids = gbk.get_contig_ids()
                 fna_to_gbk = match_contigs(fna=_pre_fna.path, gbk=gbk.path)
@@ -701,6 +736,7 @@ def import_genome(
             for _ca in import_settings.find_custom_annotations(work_dir):
                 tmp_ca = _ca.path + '.renaming'
                 _ca.rename_by_map(out=tmp_ca, lt_map=lt_map, update_path=False)
+                shutil.copystat(_ca.path, tmp_ca)  # genome.json contains the date of the file
                 os.replace(tmp_ca, _ca.path)
                 logging.info(f'Renamed locus tags in custom annotation: {_ca.path}')
 
@@ -752,19 +788,32 @@ def import_genome(
             check_files_(genome_id=genome, locus_tag_prefix=f'{genome}_', files=files, custom_annotations=custom_annotations, contig_format=contig_format)
 
         # final movement
-        os.makedirs(os.path.dirname(genome_dir), exist_ok=True)
-        shutil.copytree(src=work_dir, dst=genome_dir, symlinks=True)
-
-    with open(os.path.join(organism_dir, 'organism.json'), 'w') as f:
-        json.dump(organism_json, f, indent=4)
-    with open(os.path.join(genome_dir, 'genome.json'), 'w') as f:
-        json.dump(genome_json, f, indent=4)
+        organism_json_path = os.path.join(organism_dir, 'organism.json')
+        original_organism_json = None
+        if os.path.isfile(organism_json_path):
+            with open(organism_json_path, 'rb') as f:
+                original_organism_json = f.read()
+        organism_existed = os.path.isdir(organism_dir)
+        try:
+            os.makedirs(os.path.dirname(genome_dir), exist_ok=True)
+            shutil.copytree(src=work_dir, dst=genome_dir, symlinks=True)
+            with open(os.path.join(genome_dir, 'genome.json'), 'w') as f:
+                json.dump(genome_json, f, indent=4)
+            with open(organism_json_path, 'w') as f:
+                json.dump(organism_json, f, indent=4)
+        except BaseException:
+            # do not leave an incomplete genome behind
+            shutil.rmtree(genome_dir if organism_existed else organism_dir, ignore_errors=True)
+            if original_organism_json is not None:
+                with open(organism_json_path, 'wb') as f:
+                    f.write(original_organism_json)
+            raise
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(import_genome)
+    run_cli(import_genome)
 
 
 if __name__ == '__main__':

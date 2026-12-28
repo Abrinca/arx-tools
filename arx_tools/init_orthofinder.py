@@ -59,9 +59,9 @@ def init_orthofinder(folder_structure_dir: str = None, skip_ignored: bool = True
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(init_orthofinder)
+    run_cli(init_orthofinder)
 
 
 if __name__ == '__main__':

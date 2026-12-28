@@ -61,7 +61,9 @@ def ask(v_from: int, v_to: int, actions: [str], folder_structure_dir: str):
         exit(1)
 
 
-def loop_genomes(folder_structure_dir: str, skip_ignored=False, sanity_check=False, representatives_only=False) -> [FolderGenome]:
+def loop_genomes(folder_structure_dir: str, skip_ignored: bool = False, sanity_check: bool = False, representatives_only: bool = False,
+                 unreadable: list = None) -> [FolderGenome]:
+    """Yields genomes. Those without a readable genome.json are skipped; unless ignored, they are added to unreadable."""
     for genome in FolderLooper(folder_structure_dir=folder_structure_dir).genomes(
             skip_ignored=skip_ignored,
             sanity_check=sanity_check,
@@ -70,13 +72,16 @@ def loop_genomes(folder_structure_dir: str, skip_ignored=False, sanity_check=Fal
         try:
             has_json = genome.has_json
         except PermissionError:
-            print(f'{genome.identifier}: SKIPPED: permission denied on genome.json')
-            continue
+            has_json = False
         if has_json:
             yield genome
+        else:
+            print(f'{genome.identifier}: SKIPPED: genome.json is missing or cannot be read')
+            if unreadable is not None and not (genome.is_ignored or genome.organism.is_ignored):
+                unreadable.append(genome.identifier)
 
 
-def from_1_to_2(folder_structure_dir: str = None, skip_ignored=False, sanity_check=False, representatives_only=False):
+def from_1_to_2(folder_structure_dir: str = None, skip_ignored: bool = False, sanity_check: bool = False, representatives_only: bool = False):
     """ Upgrade OpenGenomeBrowser folder structure. """
     folder_structure_dir = _get_folder_structure_dir(folder_structure_dir)
     v_from = 1
@@ -84,8 +89,9 @@ def from_1_to_2(folder_structure_dir: str = None, skip_ignored=False, sanity_che
 
     ask(v_from=v_from, v_to=v_to, actions=['add COG to genome.json'], folder_structure_dir=folder_structure_dir)
 
+    unreadable = []
     for genome in loop_genomes(folder_structure_dir=folder_structure_dir, skip_ignored=skip_ignored, sanity_check=sanity_check,
-                               representatives_only=representatives_only):
+                               representatives_only=representatives_only, unreadable=unreadable):
         genome_json = genome.json
         if 'COG' in genome_json:
             print(f'{genome.identifier}: already has COG in genome.json')
@@ -106,6 +112,8 @@ def from_1_to_2(folder_structure_dir: str = None, skip_ignored=False, sanity_che
         genome_json['COG'] = cog
         genome.replace_json(genome_json)
 
+    if unreadable:
+        raise SystemExit(f'Not bumping to version {v_to}: cannot read genome.json of {", ".join(unreadable)}')
     set_folder_structure_version(new_version=v_to, folder_structure_dir=folder_structure_dir)
 
 
@@ -203,7 +211,11 @@ def _promote_v3_files(v3_to_orig: dict, genome_dir: str, genome_id: str,
                       extra_backup: list = None) -> str:
     """Archive originals into {genome_id}_v2_backup.tar.gz and rename .v3 files into place; return archive path."""
     archive_path = os.path.join(genome_dir, f'{genome_id}_v2_backup.tar.gz')
-    with tarfile.open(archive_path, 'w:gz') as tar:
+    n = 1
+    while os.path.exists(archive_path):  # from a previous attempt: it contains the original files
+        n += 1
+        archive_path = os.path.join(genome_dir, f'{genome_id}_v2_backup_{n}.tar.gz')
+    with tarfile.open(archive_path, 'x:gz') as tar:
         for orig_path in v3_to_orig.values():
             if os.path.exists(orig_path):
                 tar.add(orig_path, arcname=os.path.relpath(orig_path, genome_dir))
@@ -286,7 +298,7 @@ def _update_annotations_json(folder_structure_dir: str) -> None:
         json.dump(data, f, indent=2)
 
 
-def from_2_to_3(folder_structure_dir: str = None, skip_ignored=False, contig_format: str = '_scf{n}',
+def from_2_to_3(folder_structure_dir: str = None, skip_ignored: bool = False, contig_format: str = '_scf{n}',
                 create_from_file: bool = False, create_only: bool = False, promote: bool = False):
     """
     Upgrade folder structure from v2 to v3.
@@ -360,8 +372,9 @@ def from_2_to_3(folder_structure_dir: str = None, skip_ignored=False, contig_for
     skipped_pending = 0     # normal run: genomes with leftover .v3 files (warn and skip)
     skipped_needs_rename = 0  # genomes with external locus tags that need arx --rename first
     skipped_errors = 0        # genomes skipped due to missing/misconfigured files
+    unreadable = []           # genomes without a readable genome.json
 
-    for genome in loop_genomes(folder_structure_dir=folder_structure_dir, skip_ignored=skip_ignored):
+    for genome in loop_genomes(folder_structure_dir=folder_structure_dir, skip_ignored=skip_ignored, unreadable=unreadable):
         genome_json = genome.json
         genome_id = genome.identifier
 
@@ -569,6 +582,8 @@ def from_2_to_3(folder_structure_dir: str = None, skip_ignored=False, contig_for
                 os.remove(idx_path)
                 print(f'{genome_id}: deleted stale assembly FASTA index')
 
+    skipped_errors += len(unreadable)
+
     # ── Summary ──────────────────────────────────────────────────────────────
     if create_only:
         print(f'\nSummary: {succeeded} .v3 files created')
@@ -765,8 +780,9 @@ def check_assembly_compatibility(folder_structure_dir: str = None, skip_ignored:
         raise ValueError('--yes and --skip are mutually exclusive')
     folder_structure_dir = _get_folder_structure_dir(folder_structure_dir)
     results = {'OK': [], 'fixed': [], 'incompatible': [], 'skipped': [], 'errors': []}
+    unreadable = []
 
-    for genome in loop_genomes(folder_structure_dir=folder_structure_dir, skip_ignored=skip_ignored):
+    for genome in loop_genomes(folder_structure_dir=folder_structure_dir, skip_ignored=skip_ignored, unreadable=unreadable):
         try:
             status, detail = _check_genome_assembly(genome, yes=yes, skip=skip)
         except Exception as e:
@@ -774,6 +790,7 @@ def check_assembly_compatibility(folder_structure_dir: str = None, skip_ignored:
             print(f'{genome.identifier}: ERROR: {detail}')
         results[status].append((genome.identifier, detail))
 
+    results['errors'] += [(genome_id, 'genome.json is missing or cannot be read') for genome_id in unreadable]
     print('\nSummary: ' + ', '.join(f'{len(entries)} {status}' for status, entries in results.items()))
     for status, entries in results.items():
         if status == 'OK' or not entries:
@@ -802,21 +819,23 @@ def check_v3(folder_structure_dir: str = None, genome_dir: str = None, genome_id
 
     folder_structure_dir = _get_folder_structure_dir(folder_structure_dir)
     ok = issues = 0
-    for genome in loop_genomes(folder_structure_dir=folder_structure_dir):
+    unreadable = []
+    for genome in loop_genomes(folder_structure_dir=folder_structure_dir, unreadable=unreadable):
         result = check_genome_v3(genome.path, genome.identifier, deep=deep, contig_format=contig_format)
         print(result.summary(genome.identifier))
         if result.has_pending_v3_files or not result.is_v3:
             issues += 1
         else:
             ok += 1
+    issues += len(unreadable)
     print(f'\nSummary: {ok} OK, {issues} with issues')
 
 
 def main():
-    from fire import Fire
+    from .utils import run_cli
 
     try:
-        Fire({
+        run_cli({
             'get_current_version': get_folder_structure_version,
             '1_to_2': from_1_to_2,
             '2_to_3': from_2_to_3,

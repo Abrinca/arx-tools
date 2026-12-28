@@ -10,6 +10,11 @@ def _get_gene_id_to_name_dict(strain, fasta_dir, file_endings):
     if not os.path.isfile(fasta_file_path):
         raise FileNotFoundError(f'{file_endings} file "{fasta_file_path}" is missing!')
 
+    with open(fasta_file_path) as f:
+        genes = list(SeqIO.parse(f, 'fasta'))
+    # Only some tools, e.g. PGAP, add the species to all genes. Otherwise, brackets belong to the name: 'GMP synthase [glutamine-hydrolyzing]'
+    has_species = sum(gene.description.endswith(']') for gene in genes) > len(genes) / 2
+
     def extract_description(gene):
         description_parts = gene.description.split(' ', maxsplit=1)
         if len(description_parts) < 2:
@@ -20,15 +25,13 @@ def _get_gene_id_to_name_dict(strain, fasta_dir, file_endings):
                 f'description_parts={description_parts}'
             )
         description = description_parts[1]
-        if description.endswith(']'):
+        if has_species and description.endswith(']'):
             # remove species description
             return description.rsplit(' [', maxsplit=1)[0]
         else:
             return description
 
-    with open(fasta_file_path) as f:
-        genes = SeqIO.parse(f, "fasta")
-        return {clean_locus_tag(gene.id): extract_description(gene) for gene in genes}
+    return {clean_locus_tag(gene.id): extract_description(gene) for gene in genes}
 
 
 def _majority_vote(row):
@@ -223,9 +226,9 @@ def import_orthofinder(
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(import_orthofinder)
+    run_cli(import_orthofinder)
 
 
 if __name__ == '__main__':

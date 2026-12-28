@@ -23,7 +23,8 @@ class FolderEntity:
 
     @property
     def is_ignored(self):
-        return os.path.isfile(f'{self.path}/ignore')
+        # like Arx: remove-genome --ignore writes ignore, remove-organism --ignore writes .ignore
+        return any(os.path.isfile(f'{self.path}/{marker}') for marker in ('ignore', '.ignore'))
 
     @property
     def has_json(self):
@@ -187,9 +188,9 @@ def loop(folder_structure_dir: str = None, what: str = 'genomes', skip_ignored: 
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(loop)
+    run_cli(loop)
 
 
 if __name__ == '__main__':

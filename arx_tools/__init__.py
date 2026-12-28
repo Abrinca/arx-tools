@@ -1,4 +1,9 @@
-__version__ = '1.0.0'
+from importlib.metadata import PackageNotFoundError, version
+
+try:
+    __version__ = version('arx-tools')
+except PackageNotFoundError:  # not installed
+    __version__ = 'unknown'
 __folder_structure_version__ = 3
 
 from .genbank_to_fasta import GenBankToFasta

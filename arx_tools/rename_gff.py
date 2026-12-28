@@ -100,10 +100,35 @@ class GffFile(GenomeFile):
                     old_tag = data['locus_tag']
                     if old_tag not in lt_map:
                         raise ValueError(f'Locus tag {old_tag!r} not found in lt_map. {self.path=}')
-                    cols[8] = cols[8].replace(old_tag, lt_map[old_tag])
+                    # not if the tag is part of another one: A_1 in A_12
+                    cols[8] = re.sub(rf'(?<![A-Za-z0-9.]){re.escape(old_tag)}(?![A-Za-z0-9])', lambda _: lt_map[old_tag], cols[8])
                 f_out.write('\t'.join(cols))
         if update_path:
             self.path = out
+
+    def rename_contigs(self, out: str, contig_id_map: dict) -> None:
+        """Rename the contigs in all lines. Raises a ValueError if a contig is not in the map."""
+        def new_id(old_id: str) -> str:
+            if old_id not in contig_id_map:
+                raise ValueError(f'{os.path.basename(self.path)}: unknown contig {old_id!r}')
+            return contig_id_map[old_id]
+
+        is_fasta = False
+        with open(self.path) as f_in, open(out, 'w') as f_out:
+            for line in f_in:
+                if line == '##FASTA\n':
+                    is_fasta = True
+                elif is_fasta:
+                    if line.startswith('>'):
+                        old_id = line[1:].split()[0]
+                        line = '>' + new_id(old_id) + line[1 + len(old_id):]
+                elif line.startswith('##sequence-region '):
+                    directive, old_id, rest = line.split(' ', 2)
+                    line = f'{directive} {new_id(old_id)} {rest}'
+                elif line.strip() and not line.startswith('#'):
+                    old_id, rest = line.split('\t', 1)
+                    line = f'{new_id(old_id)}\t{rest}'
+                f_out.write(line)
 
     def get_seqids(self) -> list[str]:
         seen = []
@@ -244,9 +269,9 @@ def rename_gff(
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(rename_gff)
+    run_cli(rename_gff)
 
 
 if __name__ == '__main__':

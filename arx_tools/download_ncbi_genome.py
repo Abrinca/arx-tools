@@ -5,6 +5,7 @@ from urllib import request
 from tempfile import TemporaryDirectory
 from .utils import Entrez, decompress_gz
 from .reindex_assembly import reindex_assembly
+from .rename_fasta import FastaFile
 from .rename_genbank import GenBankFile
 from .rename_gff import GffFile
 from .genbank_to_fasta import GenBankToFasta
@@ -27,7 +28,7 @@ def get_record_id(assembly_name: str) -> str:
     return record_id
 
 
-def download_ncbi_file(record_id: str, out: str, file: str):
+def download_ncbi_file(record_id: str, out: str, file: str, assembly_name: str = None):
     assert not os.path.isfile(out), f'Output file already exists! {out=}'
 
     # fetch summary
@@ -46,6 +47,9 @@ def download_ncbi_file(record_id: str, out: str, file: str):
     assert url.startswith('ftp://ftp.ncbi.nlm.nih.gov/genomes'), f'Url does not match: {url=}'
 
     assembly_label = os.path.basename(url)
+    if assembly_name and assembly_name.startswith(('GCA_', 'GCF_')) and not f'{assembly_label}_'.startswith(f'{assembly_name}_'):
+        logging.warning(f'Requested {assembly_name}, but downloading {assembly_label}: RefSeq is used if available. '
+                        f'The annotation can be different.')
     # NCBI lists FTP links, but the server offers the same files over HTTPS. FTP transfers can hang at the end.
     link = os.path.join(url, assembly_label + file).replace('ftp://', 'https://', 1)
     logging.info(f'Extracted {link=} from {record_id=}')
@@ -69,9 +73,9 @@ def download_ncbi_fna_gbk_gff(assembly_name: str, out_dir: str) -> (str, str, st
     gbk = os.path.join(out_dir, f'{assembly_name}.gbk')
     gff = os.path.join(out_dir, f'{assembly_name}.gff')
 
-    download_ncbi_file(record_id=record_id, out=fna, file=f'_genomic.fna.gz')
-    download_ncbi_file(record_id=record_id, out=gbk, file=f'_genomic.gbff.gz')
-    download_ncbi_file(record_id=record_id, out=gff, file=f'_genomic.gff.gz')
+    download_ncbi_file(record_id=record_id, out=fna, file=f'_genomic.fna.gz', assembly_name=assembly_name)
+    download_ncbi_file(record_id=record_id, out=gbk, file=f'_genomic.gbff.gz', assembly_name=assembly_name)
+    download_ncbi_file(record_id=record_id, out=gff, file=f'_genomic.gff.gz', assembly_name=assembly_name)
 
     return fna, gbk, gff
 
@@ -93,16 +97,25 @@ def rename_ncbi_files(
 
     # reindex assembly
     reindex_assembly(file=raw_fna, out=out_fna, prefix=scaffold_prefix, leading_zeroes=leading_zeroes)
+    old_ids, new_ids = FastaFile(raw_fna).get_contig_ids(), FastaFile(out_fna).get_contig_ids()
+    gbk_ids = GenBankFile(raw_gbk).get_contig_ids()
+    if len(set(old_ids)) != len(old_ids) or sorted(old_ids) != sorted(gbk_ids):
+        raise ValueError(f'{raw_fna} and {raw_gbk} do not contain the same contigs')
+    contig_id_map = dict(zip(old_ids, new_ids))
 
     # rename gff
     gff = GffFile(raw_gff)
-    gff.rename(new_locus_tag_prefix=new_locus_tag_prefix, old_locus_tag_prefix=old_locus_tag_prefix, out=out_gff,
-               validate=validate)
+    with TemporaryDirectory() as tempdir:
+        gff.rename(new_locus_tag_prefix=new_locus_tag_prefix, old_locus_tag_prefix=old_locus_tag_prefix,
+                   out=f'{tempdir}/renamed.gff', validate=validate)
+        gff.rename_contigs(out=out_gff, contig_id_map=contig_id_map)
 
     # rename gbk
     gbk = GenBankFile(raw_gbk)
-    gbk.rename(new_locus_tag_prefix=new_locus_tag_prefix, old_locus_tag_prefix=old_locus_tag_prefix, out=out_gbk,
-               validate=validate, scf_prefix=scaffold_prefix, scf_leading_zeroes=leading_zeroes)
+    with TemporaryDirectory() as tempdir:
+        gbk.rename(new_locus_tag_prefix=new_locus_tag_prefix, old_locus_tag_prefix=old_locus_tag_prefix,
+                   out=f'{tempdir}/renamed.gbk', validate=validate)
+        gbk.normalize_contigs(out=out_gbk, genome_id=new_locus_tag_prefix, contig_ids=[contig_id_map[id] for id in gbk_ids])
 
     # produce ffn
     GenBankToFasta.convert(gbk=out_gbk, out=out_ffn, format='ffn', strict=validate)
@@ -163,9 +176,9 @@ def download_ncbi_genome(
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(download_ncbi_genome)
+    run_cli(download_ncbi_genome)
 
 
 if __name__ == '__main__':

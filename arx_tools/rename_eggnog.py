@@ -219,9 +219,9 @@ def rename_eggnog(file: str, out: str, new_locus_tag_prefix: str, old_locus_tag_
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(rename_eggnog)
+    run_cli(rename_eggnog)
 
 
 if __name__ == '__main__':

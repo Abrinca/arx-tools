@@ -183,9 +183,9 @@ def rename_fasta(file: str, out: str, new_locus_tag_prefix: str, old_locus_tag_p
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(rename_fasta)
+    run_cli(rename_fasta)
 
 
 if __name__ == '__main__':

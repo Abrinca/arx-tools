@@ -99,9 +99,9 @@ def rename_custom_annotations(file: str, out: str, new_locus_tag_prefix: str, ol
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(rename_custom_annotations)
+    run_cli(rename_custom_annotations)
 
 
 if __name__ == '__main__':

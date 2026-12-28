@@ -369,8 +369,10 @@ class GenBankFile(GenomeFile):
                     feature.qualifiers['old_locus_tag'] = [old_lt]
                 elif old_lt not in feature.qualifiers['old_locus_tag']:
                     feature.qualifiers['old_locus_tag'].append(old_lt)
-                if feature.qualifiers.get('protein_id', [None])[0] == f'C:{old_lt}':
-                    feature.qualifiers['protein_id'] = [f'C:{new_lt}']
+                # e.g. C:PREFIX_00001 (Prokka), gnl|Bakta|PREFIX_00001 (Bakta)
+                protein_id = feature.qualifiers.get('protein_id', [''])[0]
+                if re.split(r'[:|]', protein_id)[-1] == old_lt:
+                    feature.qualifiers['protein_id'] = [protein_id.removesuffix(old_lt) + new_lt]
 
             records.append(rec)
 
@@ -399,6 +401,15 @@ class GenBankFile(GenomeFile):
                         f'Contig ID {rec.id!r} in {os.path.basename(self.path)!r} does not match '
                         f'expected format {genome_id!r} + {contig_format!r} '
                         f'(e.g. {genome_id!r}_scf1). '
+                        f'Use rename mode to normalize (--rename on CLI, '
+                        f'"Rename locus tags and contig IDs" in web UI).'
+                    )
+                # Arx reads the ACCESSION, or the LOCUS if there is none
+                accession = next((a for a in rec.annotations.get('accessions', []) if a), None) or rec.name
+                if not accession.startswith(genome_id):
+                    raise ValueError(
+                        f'Contig {rec.id!r} in {os.path.basename(self.path)!r} has another name in the ACCESSION or '
+                        f'LOCUS line: {accession!r}. It must start with {genome_id!r}. '
                         f'Use rename mode to normalize (--rename on CLI, '
                         f'"Rename locus tags and contig IDs" in web UI).'
                     )
@@ -596,9 +607,9 @@ def rename_genbank(
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(rename_genbank)
+    run_cli(rename_genbank)
 
 
 if __name__ == '__main__':

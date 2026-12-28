@@ -112,9 +112,9 @@ def check_folder_structure(folder_structure_dir: str = None, workers: int = None
 
 
 def main():
-    from fire import Fire
+    from .utils import run_cli
 
-    Fire(check_folder_structure)
+    run_cli(check_folder_structure)
 
 
 if __name__ == '__main__':

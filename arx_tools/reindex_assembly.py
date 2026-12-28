@@ -29,9 +29,9 @@ def reindex_assembly(file: str, out: str, prefix: str, leading_zeroes: int = Non
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(reindex_assembly)
+    run_cli(reindex_assembly)
 
 
 if __name__ == '__main__':

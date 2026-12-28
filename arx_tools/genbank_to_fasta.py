@@ -28,6 +28,16 @@ class GenBankToFasta:
             gene_id_by_lt: dict[str, str] = {}
             cds_id_by_lt: dict[str, str] = {}
             child_counters: dict[str, int] = {}
+            used_ids: set[str] = set()
+
+            def unique_id(lt: str, type_: str) -> str:
+                """The locus tag, or, if another feature of the gene has it already, e.g. {locus tag}_CDS"""
+                id, n = lt, 1
+                while id in used_ids:
+                    id = f'{lt}_{type_}' + (f'_{n}' if n > 1 else '')
+                    n += 1
+                used_ids.add(id)
+                return id
 
             for feat in rec.features:
                 lt = feat.qualifiers.get('locus_tag', [None])[0]
@@ -50,22 +60,49 @@ class GenBankToFasta:
                     if lt in cds_id_by_lt:
                         feat.qualifiers['Parent'] = [cds_id_by_lt[lt]]
                 elif lt and lt in gene_id_by_lt:
-                    feat.qualifiers.setdefault('ID', [lt])
+                    feat.qualifiers['ID'] = [unique_id(lt, feat.type)]
                     feat.qualifiers['Parent'] = [gene_id_by_lt[lt]]
                     if feat.type == 'CDS':
                         cds_id_by_lt[lt] = feat.qualifiers['ID'][0]
                 else:
                     if lt:
-                        feat.qualifiers.setdefault('ID', [lt])
+                        feat.qualifiers['ID'] = [unique_id(lt, feat.type)]
                     else:
                         feat.qualifiers.setdefault(
                             'ID', [f'{rec.id}_{feat.type}_{int(feat.location.start) + 1}'])
 
+            rec.features = [part for feat in rec.features for part in cls._split_parts(feat)]
+
         with open(out, 'w') as f:
             _GFF.write(records, f)
 
+    @staticmethod
+    def _split_parts(feature) -> list:
+        """
+        GFF3 has one line per part of a feature, e.g. per exon, with the same ID. Without this, a gene that spans the
+        origin of a circular contig would cover the whole contig.
+
+        GenBank positions of incomplete genes, e.g. <1, are not valid in GFF3: these features get partial=true, like in
+        the files of NCBI.
+        """
+        result = []
+        # bases until the next codon starts; the parts are in the order of translation
+        phase = int(feature.qualifiers.get('codon_start', ['1'])[0]) - 1
+        is_partial = any(not isinstance(position, SeqFeature.ExactPosition)
+                         for part in feature.location.parts for position in (part.start, part.end))
+        for part in feature.location.parts:
+            qualifiers = dict(feature.qualifiers)
+            if is_partial:
+                qualifiers['partial'] = ['true']
+            if feature.type == 'CDS':
+                qualifiers['phase'] = [str(phase)]
+                phase = (phase - len(part)) % 3
+            location = SeqFeature.FeatureLocation(int(part.start), int(part.end), part.strand)
+            result.append(SeqFeature.SeqFeature(location, type=feature.type, qualifiers=qualifiers))
+        return result
+
     @classmethod
-    def convert(cls, gbk, out: str, format: str, strict: bool = True):
+    def convert(cls, gbk: str, out: str, format: str, strict: bool = True):
         """
         Convert GenBank (gbk) file into protein FASTA (faa) or nucleotide FASTA (ffn)
 
@@ -188,9 +225,9 @@ class GenBankToFasta:
 
 
 def main():
-    import fire
+    from .utils import run_cli
 
-    fire.Fire(GenBankToFasta.convert)
+    run_cli(GenBankToFasta.convert)
 
 
 if __name__ == '__main__':

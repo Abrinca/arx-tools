@@ -499,6 +499,20 @@ def find_duplicate_names(records: list) -> (set, set):
     return _duplicates(rec.id for rec in records), {tag for tag, features in genes.items() if is_duplicate(features)}
 
 
+def check_gbk_complete(file: str) -> None:
+    """Ensure that the last contig is complete. If the file was cut off, --rename would write a valid file without the rest."""
+    is_complete = False
+    with open(file) as f:
+        for line in f:
+            if line.startswith('LOCUS'):
+                is_complete = False
+            elif line.startswith('//'):
+                is_complete = True
+    if not is_complete:
+        raise ImportException(f'{os.path.basename(file)} is incomplete: the last contig does not end with "//". '
+                              f'The file was probably cut off, e.g. by an interrupted download or a full disk.')
+
+
 def check_gbk_names(records: list, file: str) -> None:
     """Ensure that all genes have a locus tag, and that the names of contigs and genes are unique."""
     duplicate_contigs, duplicate_genes = find_duplicate_names(records)
@@ -672,6 +686,7 @@ def import_genome(
             input()
 
         gbk: GenBankFile = import_settings.find_file('gbk', root_dir=work_dir, as_class=GenBankFile)
+        check_gbk_complete(gbk.path)
         base = os.path.splitext(os.path.basename(gbk.path))[0]
 
         if rename:

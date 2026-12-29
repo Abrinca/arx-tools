@@ -19,6 +19,7 @@ what is wrong, and nothing is imported.
 - the assembly, genes, proteins or annotations do not match the GenBank file
 - a normal coding gene has no protein, or the `.faa` lacks proteins
 - coding genes have no locus tag, or there are no genes at all
+- the GenBank file was cut off, i.e. does not end with `//`
 - names of contigs or genes are not unique, or Arx would not accept the name of a contig
 - there are several files of the same type, e.g. two `.gbk`
 - the number of genes or proteins differs from what PGAP states. Before, this was only checked for numbers below 1,000.

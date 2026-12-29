@@ -77,6 +77,20 @@ class TestImport(ImportTestCase):
             for file in files:
                 os.remove(f'{self.src}/{file}')
 
+    def test_cut_off_genbank_file(self):
+        """Without the .fna, nothing else shows that a part of the last contig is missing."""
+        with open(f'{self.src}/annot.gbk') as f:
+            content = f.read()
+        in_sequence = content.rindex('ORIGIN') + 40
+        for end in (in_sequence, content.rindex('//')):
+            self.write('annot.gbk', content[:end])
+            for rename in (True, False):
+                with self.subTest(end=end, rename=rename), self.assertRaisesRegex(ImportException, 'annot.gbk is incomplete'):
+                    self.import_genome(rename=rename)
+                self.assertFalse(os.path.exists(self.dir))
+        self.write('annot.gbk', content + '\n\n')
+        self.import_genome(rename=True)
+
     def test_genes_without_locus_tag(self):
         def remove_tag(types):
             def edit(records):

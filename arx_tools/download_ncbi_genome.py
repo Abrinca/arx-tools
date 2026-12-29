@@ -47,7 +47,7 @@ def download_ncbi_file(record_id: str, out: str, file: str, assembly_name: str =
     assert url.startswith('ftp://ftp.ncbi.nlm.nih.gov/genomes'), f'Url does not match: {url=}'
 
     assembly_label = os.path.basename(url)
-    if assembly_name and assembly_name.startswith(('GCA_', 'GCF_')) and not f'{assembly_label}_'.startswith(f'{assembly_name}_'):
+    if assembly_name and assembly_name.startswith(('GCA_', 'GCF_')) and not assembly_label.startswith((f'{assembly_name}_', f'{assembly_name}.')):
         logging.warning(f'Requested {assembly_name}, but downloading {assembly_label}: RefSeq is used if available. '
                         f'The annotation can be different.')
     # NCBI lists FTP links, but the server offers the same files over HTTPS. FTP transfers can hang at the end.

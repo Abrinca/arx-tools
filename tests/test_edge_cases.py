@@ -4,6 +4,7 @@ import importlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -11,7 +12,7 @@ import tarfile
 from unittest import mock
 
 from Bio import SeqIO
-from Bio.SeqFeature import AfterPosition, BeforePosition, CompoundLocation, FeatureLocation
+from Bio.SeqFeature import AfterPosition, BeforePosition, CompoundLocation, FeatureLocation, SeqFeature
 
 from arx_tools import GenBankFile, GffFile
 from arx_tools.check_v3 import check_genome_v3
@@ -148,6 +149,78 @@ class TestImport(ImportTestCase):
             self.assertEqual(json.load(f)['representative'], 'S.0')
         self.import_genome()
 
+    def test_failure_keeps_other_imports(self):
+        """Another import, running at the same time, finishes while this one copies its files."""
+        copytree, mkdir, calls = shutil.copytree, os.mkdir, []
+
+        def finished(genome):
+            os.makedirs(f'{self.fs}/organisms/S/genomes/{genome}')
+            with open(f'{self.fs}/organisms/S/genomes/{genome}/genome.json', 'w') as f:
+                f.write('{}')
+
+        def same_genome(path, *args, **kwargs):
+            if str(path) == self.dir and not calls:
+                calls.append(path)
+                finished('S.1')
+            mkdir(path, *args, **kwargs)
+
+        with mock.patch.object(import_module.os, 'mkdir', same_genome), self.assertRaisesRegex(SystemExit, 'already imported'):
+            self.import_genome()
+        self.assertEqual(os.listdir(self.dir), ['genome.json'])
+        shutil.rmtree(f'{self.fs}/organisms/S')
+
+        def other_genome(src, dst, **kwargs):
+            copytree(src, dst, **kwargs)
+            finished('S.2')
+            raise OSError('disk full')
+
+        with mock.patch.object(import_module.shutil, 'copytree', other_genome), self.assertRaisesRegex(OSError, 'disk full'):
+            self.import_genome()
+        self.assertEqual(os.listdir(f'{self.fs}/organisms/S/genomes'), ['S.2'])
+        self.assertEqual(os.listdir(f'{self.fs}/organisms/S'), ['genomes'])
+
+    def test_failed_write_keeps_organism_json(self):
+        write_import_dir(f'{self.tmp}/other', [('S.0_scf1', ['S.0_000001'])])
+        import_module.import_genome(f'{self.tmp}/other', self.fs, organism='S', genome='S.0')
+        with mock.patch.object(import_module.os, 'replace', side_effect=OSError('disk full')), self.assertRaisesRegex(OSError, 'disk full'):
+            self.import_genome()
+        self.assertEqual(sorted(os.listdir(f'{self.fs}/organisms/S')), ['genomes', 'organism.json'])
+        with open(f'{self.fs}/organisms/S/organism.json') as f:
+            self.assertEqual(json.load(f)['representative'], 'S.0')
+
+    def test_gene_without_product(self):
+        def edit(records):
+            for feature in records[0].features:
+                if feature.type == 'CDS' and feature.qualifiers['locus_tag'] == [B]:
+                    feature.qualifiers.pop('product', None)
+        self.edit_gbk(edit)
+        self.import_genome()
+        for ext in ('faa', 'ffn'):
+            self.assertEqual([r.id for r in SeqIO.parse(f'{self.dir}/annot.{ext}', 'fasta')], [A, B, C])
+
+    def test_several_yaml_files(self):
+        self.write('a.yaml', '')
+        self.write('b.yaml', '')
+        self.assert_refused('Found 2 yaml files')
+
+    def test_strain_in_organism(self):
+        """Bakta writes 'Vibrio cholerae X1' as organism."""
+        def edit(records):
+            source = records[0].features[0]
+            source.qualifiers = {'organism': ['Vibrio cholerae X1'], 'strain': ['X1']}
+
+        def lookup(name):
+            assert name == 'Vibrio cholerae', f'unknown: {name}'
+            return 666
+        self.edit_gbk(edit)
+        gbk = GenBankFile(f'{self.src}/annot.gbk')
+        rename_module = importlib.import_module('arx_tools.rename_genbank')
+        with mock.patch.object(rename_module, 'entrez_organism_to_taxid', side_effect=lookup):
+            self.assertEqual(gbk.taxid(), 666)
+        with mock.patch.object(rename_module, 'entrez_organism_to_taxid', return_value=1) as known:
+            self.assertEqual(gbk.taxid(), 1)
+            known.assert_called_once_with('Vibrio cholerae X1')
+
     def test_protein_id(self):
         self.src = write_import_dir(f'{self.tmp}/bakta', [('S.1_scf1', ['S.1_00005', 'S.1_00010'])])
 
@@ -204,6 +277,17 @@ class TestGff(ImportTestCase):
                     feature.qualifiers['locus_tag'] = [A]
         self.edit_gbk(edit)
         self.assertEqual([line[-1] for line in self.cds_lines()], [A, f'{A}_CDS', f'{A}_CDS_2'])
+
+    def test_features_without_locus_tag(self):
+        def edit(records):
+            records[0].features += [SeqFeature(FeatureLocation(10, 10, 1), type='misc_feature'),
+                                    SeqFeature(FeatureLocation(10, 12, 1), type='misc_feature')]
+        self.edit_gbk(edit)
+        self.cds_lines()
+        with open(f'{self.tmp}/out.gff') as f:
+            rows = [line.rstrip().split('\t') for line in f if '\tmisc_feature\t' in line]
+        self.assertEqual([(r[3], r[4], r[8].split(';')[0]) for r in rows], [
+            ('10', '10', 'ID=S.1_scf1_misc_feature_11'), ('11', '12', 'ID=S.1_scf1_misc_feature_11_misc_feature')])
 
     def test_rename_similar_tags(self):
         with open(f'{self.tmp}/a.gff', 'w') as f:
@@ -265,7 +349,21 @@ class TestOther(ImportTestCase):
             with self.subTest(args):
                 self.assertEqual(run(*args).stdout.strip(), repr(expected))
         self.assertEqual(run('x', '--genome=117.10', cli='{"x": f}').stdout.strip(), repr(('117.10', False, None)))
-        self.assertNotEqual(run('--rename=flase').returncode, 0)
+        self.assertIn("expected true or false, got 'flase'", run('--rename=flase').stderr)
+        self.assertIn("expected a whole number, got 'abc'", run('--n=abc').stderr)
+
+    def test_command_line_annotations(self):
+        """Every command must have annotations that run_cli knows; it refuses others."""
+        from arx_tools.utils import run_cli
+        with open(f'{os.path.dirname(os.path.dirname(__file__))}/pyproject.toml') as f:
+            modules = sorted(set(re.findall(r'"?(arx_tools\.\w+):main', f.read())))
+        self.assertGreater(len(modules), 10)
+        for module in modules:
+            with self.subTest(module), mock.patch('fire.Fire') as fire:
+                importlib.import_module(module).main()
+                fire.assert_called_once()
+        with self.assertRaisesRegex(TypeError, 'parameter genome must be annotated'):
+            run_cli(lambda genome: None)
 
 
 class TestUpgrade(ImportTestCase):

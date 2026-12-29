@@ -1,5 +1,6 @@
 import logging
 import os
+import contextlib
 import json
 import yaml
 import shutil
@@ -387,7 +388,7 @@ def gather_metadata(import_settings: ImportSettings, root_dir: str, files: [Geno
         organism_yaml, genome_yaml = load_yaml_metadata(import_settings.find_file(type_='yaml', root_dir=root_dir))
         organism_json.update(organism_yaml)
         genome_json.update(genome_yaml)
-    except (AssertionError, ImportException) as e:
+    except AssertionError as e:
         yaml_files = import_settings.find_files('yaml', root_dir)
         logging.log(logging.WARNING if yaml_files else logging.INFO, f'Failed to load metadata from yaml: {e}')
 
@@ -788,25 +789,29 @@ def import_genome(
             check_files_(genome_id=genome, locus_tag_prefix=f'{genome}_', files=files, custom_annotations=custom_annotations, contig_format=contig_format)
 
         # final movement
-        organism_json_path = os.path.join(organism_dir, 'organism.json')
-        original_organism_json = None
-        if os.path.isfile(organism_json_path):
-            with open(organism_json_path, 'rb') as f:
-                original_organism_json = f.read()
-        organism_existed = os.path.isdir(organism_dir)
+        genomes_dir = os.path.dirname(genome_dir)
+        os.makedirs(genomes_dir, exist_ok=True)
         try:
-            os.makedirs(os.path.dirname(genome_dir), exist_ok=True)
-            shutil.copytree(src=work_dir, dst=genome_dir, symlinks=True)
+            os.mkdir(genome_dir)
+        except FileExistsError:  # imported by someone else since the check above: do not touch it
+            raise SystemExit(f'Error: genome {organism}:{genome} is already imported: {genome_dir}')
+        tmp_organism_json = os.path.join(organism_dir, f'.organism.json.{genome}')
+        try:
+            shutil.copytree(src=work_dir, dst=genome_dir, symlinks=True, dirs_exist_ok=True)
             with open(os.path.join(genome_dir, 'genome.json'), 'w') as f:
                 json.dump(genome_json, f, indent=4)
-            with open(organism_json_path, 'w') as f:
+            # last step, all or nothing
+            with open(tmp_organism_json, 'w') as f:
                 json.dump(organism_json, f, indent=4)
+            os.replace(tmp_organism_json, os.path.join(organism_dir, 'organism.json'))
         except BaseException:
-            # do not leave an incomplete genome behind
-            shutil.rmtree(genome_dir if organism_existed else organism_dir, ignore_errors=True)
-            if original_organism_json is not None:
-                with open(organism_json_path, 'wb') as f:
-                    f.write(original_organism_json)
+            # do not leave an incomplete genome behind, but only remove what belongs to this import
+            shutil.rmtree(genome_dir, ignore_errors=True)
+            with contextlib.suppress(OSError):
+                os.remove(tmp_organism_json)
+            with contextlib.suppress(OSError):  # rmdir only removes empty folders
+                os.rmdir(genomes_dir)
+                os.rmdir(organism_dir)
             raise
 
 

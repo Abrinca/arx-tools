@@ -68,8 +68,8 @@ class GenBankToFasta:
                     if lt:
                         feat.qualifiers['ID'] = [unique_id(lt, feat.type)]
                     else:
-                        feat.qualifiers.setdefault(
-                            'ID', [f'{rec.id}_{feat.type}_{int(feat.location.start) + 1}'])
+                        id = f'{rec.id}_{feat.type}_{int(feat.location.start) + 1}'
+                        feat.qualifiers['ID'] = [unique_id(id, feat.type)]
 
             rec.features = [part for feat in rec.features for part in cls._split_parts(feat)]
 
@@ -91,13 +91,21 @@ class GenBankToFasta:
         is_partial = any(not isinstance(position, SeqFeature.ExactPosition)
                          for part in feature.location.parts for position in (part.start, part.end))
         for part in feature.location.parts:
+            if part.ref:
+                logging.warning(f'GFF: left out a part of {feature.type} {feature.qualifiers.get("locus_tag", [""])[0]} '
+                                f'that is on another record: {part}')
+                continue
             qualifiers = dict(feature.qualifiers)
             if is_partial:
                 qualifiers['partial'] = ['true']
             if feature.type == 'CDS':
                 qualifiers['phase'] = [str(phase)]
                 phase = (phase - len(part)) % 3
-            location = SeqFeature.FeatureLocation(int(part.start), int(part.end), part.strand)
+            start, end = int(part.start), int(part.end)
+            if start == end:  # between two bases, e.g. 10^11: GFF3 gives the base before
+                start = max(0, start - 1)
+                end = start + 1
+            location = SeqFeature.FeatureLocation(start, end, part.strand)
             result.append(SeqFeature.SeqFeature(location, type=feature.type, qualifiers=qualifiers))
         return result
 
@@ -146,9 +154,9 @@ class GenBankToFasta:
             expected_type = 'proteins'
 
             def parse_feature(feature: SeqFeature):
-                if 'locus_tag' in feature.qualifiers and 'product' in feature.qualifiers and 'translation' in feature.qualifiers:
+                if 'locus_tag' in feature.qualifiers and 'translation' in feature.qualifiers:
                     locus_tag = feature.qualifiers['locus_tag'][0]
-                    gene_product = feature.qualifiers['product'][0]
+                    gene_product = feature.qualifiers.get('product', [''])[0]
                     sequence = feature.qualifiers['translation'][0]
                     return locus_tag, gene_product, sequence
                 else:
@@ -159,9 +167,9 @@ class GenBankToFasta:
             expected_type = 'genes'
 
             def parse_feature(feature: SeqFeature):
-                if 'locus_tag' in feature.qualifiers and 'product' in feature.qualifiers:
+                if 'locus_tag' in feature.qualifiers and ('product' in feature.qualifiers or feature.type == 'CDS'):
                     locus_tag = feature.qualifiers['locus_tag'][0]
-                    gene_product = feature.qualifiers['product'][0]
+                    gene_product = feature.qualifiers.get('product', [''])[0]
                     sequence = str(feature.location.extract(rec).seq)
                     return locus_tag, gene_product, sequence
                 else:
@@ -186,7 +194,7 @@ class GenBankToFasta:
 
                     locus_tags.add(locus_tag)
 
-                    yield f'>{locus_tag} {gene_product}\n{sequence}'
+                    yield f'>{locus_tag} {gene_product}'.rstrip() + f'\n{sequence}'
 
         if len(duplicated_locus_tags) > 0:
             logging.warning(f"GenBank is strange: {len(duplicated_locus_tags)} duplicated locus tags! "

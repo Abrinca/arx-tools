@@ -39,8 +39,16 @@ def run_cli(component) -> None:
 
     def parse_bool(value: str) -> bool:
         if value.lower() not in ('true', 'false'):
-            raise ValueError(f'Expected true or false, got {value!r}')
+            raise SystemExit(f'Error: expected true or false, got {value!r}')
         return value.lower() == 'true'
+
+    def parse_int(value: str) -> int | None:
+        if value == 'None':
+            return None
+        try:
+            return int(value)
+        except ValueError:
+            raise SystemExit(f'Error: expected a whole number, got {value!r}')
 
     def with_types(fn):
         @functools.wraps(fn)
@@ -50,11 +58,13 @@ def run_cli(component) -> None:
         wrapper.__signature__ = inspect.signature(fn)
         del wrapper.__wrapped__  # Fire would list it as a subcommand
 
-        parsers = {str: parse_str, bool: parse_bool}
-        return fire.decorators.SetParseFns(**{
-            name: parsers[parameter.annotation] for name, parameter in inspect.signature(fn).parameters.items()
-            if parameter.annotation in parsers
-        })(wrapper)
+        parsers = {str: parse_str, bool: parse_bool, int: parse_int}
+        parse_fns = {}
+        for name, parameter in inspect.signature(fn).parameters.items():
+            if parameter.annotation not in parsers:  # otherwise, Fire would guess
+                raise TypeError(f'{fn.__qualname__}: parameter {name} must be annotated as str, bool or int')
+            parse_fns[name] = parsers[parameter.annotation]
+        return fire.decorators.SetParseFns(**parse_fns)(wrapper)
 
     if isinstance(component, dict):
         fire.Fire({name: with_types(fn) for name, fn in component.items()})

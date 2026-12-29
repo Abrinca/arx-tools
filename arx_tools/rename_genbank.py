@@ -518,7 +518,16 @@ class GenBankFile(GenomeFile):
                     f'Upload an organism.json alongside the GBK with {{"taxid": <int>}}. '
                     f'Find your taxid at https://www.ncbi.nlm.nih.gov/taxonomy'
                 )
-            return entrez_organism_to_taxid(organism[0])
+            try:
+                return entrez_organism_to_taxid(organism[0])
+            except AssertionError:
+                # Bakta adds the strain to the name of the species. NCBI knows only a few strains.
+                strain = feature.qualifiers.get('strain', [''])[0]
+                species = organism[0].removesuffix(f' {strain}')
+                if not strain or species == organism[0]:
+                    raise
+                logging.info(f'NCBI does not know {organism[0]!r}: using the taxid of {species!r}')
+                return entrez_organism_to_taxid(species)
 
         # ask for input or raise error
         if not raise_error:

@@ -28,6 +28,8 @@ check_folder_structure --folder_structure_dir=/path/to/folder_structure
 
 📖 **Documentation:** [docs.abrinca.com/tools](https://docs.abrinca.com/tools/)
 
+How Prokka, Bakta and PGAP differ, and how we treat it: [docs/annotation-tools.md](docs/annotation-tools.md)
+
 ## Help
 
 All scripts have built-in help functions:

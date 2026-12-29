@@ -1,0 +1,256 @@
+LOCUS       SAMEA2445455.contig00037 2344 bp    DNA     linear   UNK 22-SEP-2024
+DEFINITION  SAMEA2445455.contig00037, whole genome shotgun sequence.
+ACCESSION   SAMEA2445455.contig00037
+VERSION     SAMEA2445455.contig00037
+KEYWORDS    .
+SOURCE      None
+  ORGANISM  .
+            .
+COMMENT     Annotated with Bakta
+            Software: v1.9.4
+            Database: v5.1, full
+            DOI: 10.1099/mgen.0.000685
+            URL: github.com/oschwengers/bakta
+            
+            ##Genome Annotation Summary:##
+            Annotation Date                :: 09/22/2024, 00:43:35
+            CDSs                           ::     3
+            tRNAs                          ::     0
+            tmRNAs                         ::     0
+            rRNAs                          ::     0
+            ncRNAs                         ::     0
+            regulatory ncRNAs              ::     0
+            CRISPR Arrays                  ::     0
+            oriCs/oriVs                    ::     0
+            oriTs                          ::     0
+            gaps                           ::     0
+            pseudogenes                    ::     0
+FEATURES             Location/Qualifiers
+     source          1..2344
+                     /mol_type="genomic DNA"
+     gene            complement(225..941)
+                     /locus_tag="LDNMKP_13340"
+                     /gene="splE"
+     CDS             complement(225..941)
+                     /db_xref="BlastRules:WP_001038759"
+                     /db_xref="EC:3.4.21.-"
+                     /db_xref="GO:0004252"
+                     /db_xref="GO:0005576"
+                     /db_xref="GO:0006508"
+                     /db_xref="NCBIProtein:ABD30999.1"
+                     /db_xref="RefSeq:WP_045174310.1"
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI0005EB7F1F"
+                     /db_xref="UniRef:UniRef100_UPI0005EB7F1F"
+                     /db_xref="UniRef:UniRef50_Q2FXC8"
+                     /db_xref="UniRef:UniRef90_Q2FFT3"
+                     /product="serine protease SplE"
+                     /locus_tag="LDNMKP_13340"
+                     /protein_id="gnl|Bakta|LDNMKP_13340"
+                     /translation="MNKNIIIKSIAALTILTSVTGVGTTMVEGIQQTAKAEHNVKLIKN
+                     TNVAPYNGIVSIGSGTGFIVGKNTIVTNKHVVAGMEIGAHIIAHPNGEYNNGGFYKVKK
+                     IVRYAGQEDIAILHVEDKAVHPKNRNFKDYTSILKIASEAKENERISIVGYPEPYINKF
+                     QMYESTGKVLSVKDNMIISDAFVEPGNSGSAVFNSKYEVVGVHFGGNGPANKSTKGYGV
+                     YFSPEIKKFIADNTEK"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA sequence:RefSeq:WP_045174310.1"
+                     /gene="splE"
+     gene            complement(1102..1818)
+                     /locus_tag="LDNMKP_13345"
+     CDS             complement(1102..1818)
+                     /db_xref="RefSeq:WP_064132135.1"
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI0007CA6F70"
+                     /db_xref="UniRef:UniRef100_UPI0007CA6F70"
+                     /db_xref="UniRef:UniRef50_Q2FXC8"
+                     /db_xref="UniRef:UniRef90_A0A7Z7QZU4"
+                     /product="Serine protease"
+                     /locus_tag="LDNMKP_13345"
+                     /protein_id="gnl|Bakta|LDNMKP_13345"
+                     /translation="MNKNIIIKSIAALTILTSVTGVGTTMFESIQQTAKAEHNVKQVQN
+                     TNISPYKGIVRIGSATGFVVGKNTILTNKHVLPGVQVGSTILAHPNGENDTGGYYKVKK
+                     IIPYAGSEDLAIVQVEEDSVYPKNKKFSENTEVLKFASGAQVNDRLSIVGYPKPYKNKH
+                     HMFESTGKILSIDGNQMTSDAFAEGGNSGSPVFNSNHEVIAIAYAVDVKNDATKKSYLV
+                     YFTPEIKKFIADNTEK"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA sequence:RefSeq:WP_064132135.1"
+     gene            complement(1986..2285)
+                     /locus_tag="LDNMKP_13350"
+     CDS             complement(1986..2285)
+                     /db_xref="SO:0001217"
+                     /db_xref="UniRef:UniRef50_UPI000EEF52B3"
+                     /product="trypsin-like peptidase domain-containing protein"
+                     /locus_tag="LDNMKP_13350"
+                     /protein_id="gnl|Bakta|LDNMKP_13350"
+                     /translation="MASEAKANERVAMVGYPAPYKNKHHMYQSTGTILSIVGNKLTSDV
+                     FSEGGNSGSPVFNNKNEVVGVQYGGDFGKSTKKESYAVYLTPEIKKFIADNTGK"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA
+                     sequence:UniRef:UniRef50_UPI000EEF52B3"
+ORIGIN
+        1 caccagtcac tgatgttaat atcgtcaatg ccgcaatact tttgatgatt atatttttat
+       61 tcatttttgt gctcctctag tattcgtata attataatgt taggttcttg agtttttttg
+      121 aatcatttcg aataaataga atcacagaga tcgttagaat tattgagttt gttgtttatt
+      181 tcaaagaatc atttatcaat gtaaggatgg atttgtttgt tggtttattt ttctgtgtta
+      241 tctgcgatga atttcttaat ttcaggagag aaataaacac catatccttt tgtactttta
+      301 tttgcagggc cgtttccacc aaagtgaaca cctacaactt cgtatttact gttaaataca
+      361 gctgaacctg agttacctgg ttcaacgaaa gcatcagaaa taatcatatt gtctttcaca
+      421 gatagcactt tacctgttga ttcgtacatt tgaaatttat ttatatatgg ttctggatag
+      481 ccaacaattg aaatgcgttc attttctttc gcttctgatg ctatttttaa tatacttgta
+      541 taatctttaa aattcctatt ttttgggtga actgctttat cttcaacatg tagaatggca
+      601 atatcttctt gacctgcata acggacaatt tttttaactt tataaaatcc gccattatta
+      661 tattcaccat tcggatgcgc aataatatgt gcaccaattt ccatacctgc aacgacatgc
+      721 ttgttagtaa caattgtatt tttaccgaca atgaaacctg ttccagatcc tatcgaaacg
+      781 ataccattgt atggtgctac attagtattt ttgattagtt tcacattatg ctcagctttg
+      841 gccgtttgtt gaatcccttc aaccattgtt gtgccgacac cagtcactga tgttaaaatc
+      901 gtcaatgctg caatactttt gatgattata tttttattca tttttgtgct cctctagtat
+      961 tcgtataatt ataatgttag gttcttgagt ttttttgaat catttcgaat aaatagaatc
+     1021 acagagatcg ttagaattgt tgagtttgtt gtttatttaa aaaaatcatt tatcaatgta
+     1081 aggatggatt tgtatgatgg tttatttttc tgtgttatct gcaatgaatt tcttgatctc
+     1141 gggcgtgaaa taaactaaat atgatttttt tgttgcatca tttttgacat cgaccgcata
+     1201 tgcaattgca ataacttcat gatttgaatt aaacactggt gatcctgaat tgccaccttc
+     1261 agcaaatgca tctgaagtca tttgattacc atcgatggat aatatctttc ctgttgattc
+     1321 gaacatatga tgcttatttt tatatggttt agggtaacca acaattgata atcgatcatt
+     1381 tacttgagcg ccactcgcaa atttaaggac ttcagtattt tcactgaatt ttttattttt
+     1441 tggataaaca gaatcttctt caacttgaac tattgctaaa tcttcagatc ctgcgtatgg
+     1501 aatgattttt ttgactttat agtatccacc ggtatcattt tcgccatttg gatgagcaag
+     1561 aattgtgcta ccaacttgaa caccaggtaa tacatgctta tttgttaaaa ttgtattttt
+     1621 tcctaccaca aatcctgtag ctgatccaat tctaacaatt cctttatacg gagaaatatt
+     1681 tgtgttttgt acttgcttca cattatgttc ggcttttgct gtttgctgaa tactctcaaa
+     1741 cattgttgtg ccaacgccag tcactgatgt taatatcgtc aatgccgcaa tacttttgat
+     1801 gattatattt ttattcattt ttgtgctcct ctaagtattc gtattaatat aatgttagtt
+     1861 ttttgaagtt ttatttttta aaatcatttc gaataaataa aatcacagag atatgatgat
+     1921 agttgaatta gttattaagt ttaaaaatat aatctaagtt tggaaatgtt agtgacctat
+     1981 ttgtcttatt tacctgtgtt atctgcgatg aatttcttaa tctctggagt taaatacaca
+     2041 gcataagatt ctttcttcgt acttttaccg aaatctccac catattgaac acctacaact
+     2101 tcatttttat tattaaaaac tggtgaccct gaattgccac cttcagaaaa gacgtcagat
+     2161 gttaatttat tacctactat tgataatatc gtgccagtcg attgatacat atgatgttta
+     2221 tttttatatg gcgctggata accaaccatt gcaactcttt cattcgcttt agcttccgat
+     2281 gccaacgtta ggatttcagt attttcactg aactttttat tttttggata aacagaatct
+     2341 tctt
+//
+LOCUS       SAMEA2445455.contig00041 538 bp    DNA     linear   UNK 22-SEP-2024
+DEFINITION  SAMEA2445455.contig00041, whole genome shotgun sequence.
+ACCESSION   SAMEA2445455.contig00041
+VERSION     SAMEA2445455.contig00041
+KEYWORDS    .
+SOURCE      None
+  ORGANISM  .
+            .
+COMMENT     Annotated with Bakta
+            Software: v1.9.4
+            Database: v5.1, full
+            DOI: 10.1099/mgen.0.000685
+            URL: github.com/oschwengers/bakta
+            
+            ##Genome Annotation Summary:##
+            Annotation Date                :: 09/22/2024, 00:43:35
+            CDSs                           ::     1
+            tRNAs                          ::     0
+            tmRNAs                         ::     0
+            rRNAs                          ::     0
+            ncRNAs                         ::     0
+            regulatory ncRNAs              ::     0
+            CRISPR Arrays                  ::     0
+            oriCs/oriVs                    ::     0
+            oriTs                          ::     0
+            gaps                           ::     0
+            pseudogenes                    ::     1
+FEATURES             Location/Qualifiers
+     source          1..538
+                     /mol_type="genomic DNA"
+     gene            complement(206..>460)
+                     /locus_tag="LDNMKP_13375"
+                     /pseudogene="unitary"
+     CDS             complement(206..>460)
+                     /note="Frameshift due to deletion around 214."
+                     /db_xref="SO:0001217"
+                     /db_xref="UniRef:UniRef50_A0A844QLU7"
+                     /db_xref="UniRef:UniRef90_UPI002434579D"
+                     /product="antA/AntB antirepressor family protein"
+                     /locus_tag="LDNMKP_13375"
+                     /pseudogene="unitary"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+ORIGIN
+        1 tactgtgtag gcatgttata atccacaccc ttgcgtttaa taaggaatcc gttttgacgt
+       61 aaccactcaa acaatctgcg ttgcccgatg tttataccgt tttggttaat gatctttgct
+      121 aactctccaa ctaaaattga tgtcttagta gtagctactg catctgcaaa tacaattttt
+      181 ggtttatcac gttcaatctt tgtttctaat tgattgtgtt gttagcaatt tttaaagcac
+      241 gttgcataat catttctggg ctattccatg ctttttcaac ttggatgaag tattgtcttg
+      301 cacgtttgcc aggttcacta cgttgaatca ttgcaatctc ttttgcagtg tctagtgtga
+      361 gtgcgtggtc agtttgattc tgacgacctc ctagtgggtt atggacaaaa atgtccgtga
+      421 ctatataatc gatattttct tcaaatccgt aatcactcat tctttcaaac cattttttgt
+      481 atggagtctt aacctctaat gcttgatgaa gttctcgacc gctgattgcg atttctcc
+//
+LOCUS       SAMEA2445455.contig00055 277 bp    DNA     linear   UNK 22-SEP-2024
+DEFINITION  SAMEA2445455.contig00055, whole genome shotgun sequence.
+ACCESSION   SAMEA2445455.contig00055
+VERSION     SAMEA2445455.contig00055
+KEYWORDS    .
+SOURCE      None
+  ORGANISM  .
+            .
+COMMENT     Annotated with Bakta
+            Software: v1.9.4
+            Database: v5.1, full
+            DOI: 10.1099/mgen.0.000685
+            URL: github.com/oschwengers/bakta
+            
+            ##Genome Annotation Summary:##
+            Annotation Date                :: 09/22/2024, 00:43:35
+            CDSs                           ::     0
+            tRNAs                          ::     3
+            tmRNAs                         ::     0
+            rRNAs                          ::     0
+            ncRNAs                         ::     0
+            regulatory ncRNAs              ::     0
+            CRISPR Arrays                  ::     0
+            oriCs/oriVs                    ::     0
+            oriTs                          ::     0
+            gaps                           ::     0
+            pseudogenes                    ::     0
+FEATURES             Location/Qualifiers
+     source          1..277
+                     /mol_type="genomic DNA"
+     gene            complement(1..60)
+                     /locus_tag="LDNMKP_13400"
+                     /gene="trnfM"
+     tRNA            complement(1..60)
+                     /note="tRNA-fMet (cat)"
+                     /db_xref="SO:0000266"
+                     /product="tRNA-fMet(cat)"
+                     /locus_tag="LDNMKP_13400"
+                     /inference="profile:tRNAscan:2.0"
+                     /gene="trnfM"
+     gene            complement(82..174)
+                     /locus_tag="LDNMKP_13405"
+                     /gene="trnS"
+     tRNA            complement(82..174)
+                     /db_xref="SO:0000269"
+                     /product="tRNA-Ser(tga)"
+                     /locus_tag="LDNMKP_13405"
+                     /anticodon=(pos:151..153,aa:Ser,seq:tga)
+                     /inference="profile:tRNAscan:2.0"
+                     /gene="trnS"
+     gene            complement(213..277)
+                     /locus_tag="LDNMKP_13410"
+     tRNA            complement(213..277)
+                     /product="tRNA-Xxx"
+                     /locus_tag="LDNMKP_13410"
+                     /inference="profile:tRNAscan:2.0"
+                     /pseudo
+ORIGIN
+        1 aggcggattt gaaccaccga ccttcgggtt atgagcccga cgagctaccg aactgctcca
+       61 tcccgcgata ataaaaaata atggcggagg aagagggatt cgaacccccg cggcccgtta
+      121 aggccctgtc ggttttcaag accgatccct tcagccggac ttgggtattc ctccattatt
+      181 ataggtaaat cgctattaat tataaaatta aatggcggtc tcgacgggaa tcgaacccgc
+      241 gatctcctgc gtgacaggca ggcgtgttaa ccgctac
+//

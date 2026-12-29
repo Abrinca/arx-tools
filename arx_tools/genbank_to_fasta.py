@@ -332,7 +332,7 @@ class GenBankToFasta:
     def _get_total_genes(cls, gbk: str) -> Optional[int]:
         rec, feature = cls._get_first_gbk_rec_feature(gbk=gbk)
         try:
-            return int(rec.annotations['structured_comment']['Genome-Annotation-Data']['Genes (total)'])
+            return int(rec.annotations['structured_comment']['Genome-Annotation-Data']['Genes (total)'].replace(',', ''))  # 2,965
         except Exception:
             return None
 
@@ -340,7 +340,7 @@ class GenBankToFasta:
     def _get_total_proteins(cls, gbk: str) -> Optional[int]:
         rec, feature = cls._get_first_gbk_rec_feature(gbk=gbk)
         try:
-            return int(rec.annotations['structured_comment']['Genome-Annotation-Data']['CDSs (with protein)'])
+            return int(rec.annotations['structured_comment']['Genome-Annotation-Data']['CDSs (with protein)'].replace(',', ''))  # 2,965
         except Exception:
             return None
 

@@ -1,0 +1,467 @@
+LOCUS       NZ_VBSW01000005         4646 bp    DNA     linear   CON 26-DEC-2025
+DEFINITION  Lacticaseibacillus paracasei strain FAM 3257 FAM3257_scf0005, whole
+            genome sequence.
+ACCESSION   NZ_VBSW01000005 NZ_VBSW01000000
+VERSION     NZ_VBSW01000005.1
+DBLINK      BioProject: PRJNA224116
+            BioSample: SAMN11653942
+            Assembly: GCF_005864195.1
+KEYWORDS    WGS; RefSeq.
+SOURCE      Lacticaseibacillus paracasei
+  ORGANISM  Lacticaseibacillus paracasei
+            Bacteria; Bacillati; Bacillota; Bacilli; Lactobacillales;
+            Lactobacillaceae; Lacticaseibacillus.
+REFERENCE   1  (bases 1 to 4646)
+  AUTHORS   Roder,T., Wuthrich,D., Sattari,Z., Von Ah,U., Bar,C., Ronchi,F.,
+            Macpherson,A.J., Ganal-Vonarburg,S.C., Bruggmann,R. and Vergeres,G.
+  TITLE     The metagenome of a microbial culture collection derived from dairy
+            environment covers the genomic content of the human microbiome
+  JOURNAL   Unpublished
+REFERENCE   2  (bases 1 to 4646)
+  AUTHORS   Wuthrich,D. and Roder,T.
+  TITLE     Direct Submission
+  JOURNAL   Submitted (15-MAY-2019) Agroscope, Agroscope, Schwarzenburgstrasse
+            161, Bern, Bern 3003, Switzerland
+COMMENT     REFSEQ INFORMATION: The reference sequence is identical to
+            VBSW01000005.1.
+            The annotation was added by the NCBI Prokaryotic Genome Annotation
+            Pipeline (PGAP). Information about PGAP can be found here:
+            https://www.ncbi.nlm.nih.gov/genome/annotation_prok/
+            
+            ##Genome-Assembly-Data-START##
+            Assembly Date          :: 15-APR-2014
+            Assembly Method        :: SPAdes v. 3.0.0
+            Genome Representation  :: Full
+            Expected Final Version :: Yes
+            Genome Coverage        :: 10x
+            Sequencing Technology  :: Illumina
+            ##Genome-Assembly-Data-END##
+            
+            ##Genome-Annotation-Data-START##
+            Annotation Provider               :: NCBI RefSeq
+            Annotation Name                   :: GCF_005864195.1-RS_2025_12_26
+            Annotation Date                   :: 12/26/2025 09:53:18
+            Annotation Pipeline               :: NCBI Prokaryotic Genome
+                                                 Annotation Pipeline (PGAP)
+            Annotation Method                 :: Best-placed reference protein
+                                                 set; GeneMarkS-2+
+            Annotation Software revision      :: 6.10
+            Features Annotated                :: Gene; CDS; rRNA; tRNA; ncRNA
+            Genes (total)                     :: 3,157
+            CDSs (total)                      :: 3,091
+            Genes (coding)                    :: 2,965
+            CDSs (with protein)               :: 2,965
+            Genes (RNA)                       :: 66
+            rRNAs                             :: 5, 1, 2 (5S, 16S, 23S)
+            complete rRNAs                    :: 5, 1, 1 (5S, 16S, 23S)
+            partial rRNAs                     :: 1 (23S)
+            tRNAs                             :: 55
+            ncRNAs                            :: 3
+            Pseudo Genes (total)              :: 126
+            CDSs (without protein)            :: 126
+            Pseudo Genes (ambiguous residues) :: 0 of 126
+            Pseudo Genes (frameshifted)       :: 56 of 126
+            Pseudo Genes (incomplete)         :: 64 of 126
+            Pseudo Genes (internal stop)      :: 16 of 126
+            Pseudo Genes (multiple problems)  :: 9 of 126
+            ##Genome-Annotation-Data-END##
+FEATURES             Location/Qualifiers
+     source          1..4646
+                     /organism="Lacticaseibacillus paracasei"
+                     /mol_type="genomic DNA"
+                     /submitter_seqid="FAM3257_scf0005"
+                     /strain="FAM 3257"
+                     /db_xref="taxon:1597"
+                     /geo_loc_name="Switzerland"
+                     /collection_date="1990"
+     gene            complement(385..591)
+                     /locus_tag="FEZ40_RS17330"
+                     /old_locus_tag="FEZ40_02030"
+     CDS             complement(385..591)
+                     /locus_tag="FEZ40_RS17330"
+                     /old_locus_tag="FEZ40_02030"
+                     /inference="COORDINATES: protein motif:HMM:NF015038.6"
+                     /note="Derived by automated computational analysis using
+                     gene prediction method: Protein Homology."
+                     /codon_start=1
+                     /transl_table=11
+                     /product="IS66 family transposase"
+                     /protein_id="WP_225357878.1"
+                     /translation="MEETIKKSPLKLLRNVINNALNLKDRVYQIFEHCDLPLHNNHDE
+                     QQIHSTTLVRKNKSVHKTNGRRKG"
+     gene            complement(621..1970)
+                     /locus_tag="FEZ40_RS02035"
+                     /old_locus_tag="FEZ40_02035"
+     CDS             complement(621..1970)
+                     /locus_tag="FEZ40_RS02035"
+                     /old_locus_tag="FEZ40_02035"
+                     /inference="COORDINATES: similar to AA
+                     sequence:RefSeq:WP_003625174.1"
+                     /GO_function="GO:0016491 - oxidoreductase activity
+                     [Evidence IEA]"
+                     /note="Derived by automated computational analysis using
+                     gene prediction method: Protein Homology."
+                     /codon_start=1
+                     /transl_table=11
+                     /product="FAD-dependent oxidoreductase"
+                     /protein_id="WP_016375397.1"
+                     /translation="MDKFKNIIIGFGKAGKTLAKYLAQHDETVLLIERSKQMYGGTCI
+                     NVGCLPSKNLIFNGQRGVDFTTAVNKRGEMTRQLRNKNYHMVADEPLATVWDGSARFI
+                     DNYVLAVVMSDGTTKKVRGERIFINTGAVPNWPSIPGLEFGQRIFTSKEAMELEKQPK
+                     RLAIIGGGYIGLEFAGMFNSFGTHVTIFDQHTRLLEREDPDIATEVVADLTDAGIEIK
+                     PETQLTQVKDNGEKVTLYYQQGDQSNTAEFDAVLVAVGRRPNINSLGLENTDIALTSR
+                     GAIQVDDHLRTTVQNVWALGDVNGGPMFTYVSLDDFRIIVDQLFDKGDRSTADRMVIP
+                     TASFLNPPLANVGLNERQAKSAGYDLQTFKLSVKAIPKARVLEDQRGLYKVSVDQKTH
+                     LILGATLYAAEAHETINLIALAMKAKLPYERLRDMIYTHPTMSEALNDLFKTPVVKS"
+     gene            2440..>2559
+                     /locus_tag="FEZ40_RS17250"
+                     /old_locus_tag="FEZ40_02040"
+                     /pseudo
+     CDS             2440..>2559
+                     /locus_tag="FEZ40_RS17250"
+                     /old_locus_tag="FEZ40_02040"
+                     /inference="COORDINATES: similar to AA
+                     sequence:RefSeq:WP_014386908.1"
+                     /note="incomplete; partial in the middle of a contig;
+                     missing C-terminus; Derived by automated computational
+                     analysis using gene prediction method: Protein Homology."
+                     /pseudo
+                     /codon_start=1
+                     /transl_table=11
+                     /product="UV-resistance"
+     gene            complement(2569..3356)
+                     /locus_tag="FEZ40_RS02045"
+                     /old_locus_tag="FEZ40_02045"
+     CDS             complement(join(2569..3089,3089..3356))
+                     /locus_tag="FEZ40_RS02045"
+                     /old_locus_tag="FEZ40_02045"
+                     /inference="COORDINATES: similar to AA
+                     sequence:RefSeq:WP_003596745.1"
+                     /ribosomal_slippage
+                     /GO_function="GO:0004803 - transposase activity [Evidence
+                     IEA]"
+                     /note="programmed frameshift; Derived by automated
+                     computational analysis using gene prediction method:
+                     Protein Homology."
+                     /codon_start=1
+                     /transl_table=11
+                     /product="IS5 family transposase"
+                     /protein_id="WP_123031244.1"
+                     /translation="MPDYPSNISRAQFALIQPDLENFRKHTRPRRYDLYDVFNAILYS
+                     LTTGCQWRELPHDFPEWHTVYRYYDMWRDKPDPTADSLLERLLKKPVASYRFAQGRSA
+                     RTSFVIVDAQSVKTTDLTKNSGYDGGKKISGIKRHMAVDINGLPQAILVTRANVSDRS
+                     GALAMFSLASQNLELVQHVMVDGGYTGNDFADQVKLILNAKTTVAKRNELHMFTVLPQ
+                     RWIVERSWRWLDKCRRLWKNCERALNSSLQMVVLAFLKIVLKRY"
+     gene            3756..4409
+                     /locus_tag="FEZ40_RS02055"
+                     /old_locus_tag="FEZ40_02055"
+     CDS             3756..4409
+                     /locus_tag="FEZ40_RS02055"
+                     /old_locus_tag="FEZ40_02055"
+                     /inference="COORDINATES: similar to AA
+                     sequence:RefSeq:WP_003589928.1"
+                     /note="Derived by automated computational analysis using
+                     gene prediction method: Protein Homology."
+                     /codon_start=1
+                     /transl_table=11
+                     /product="Ntn hydrolase family protein"
+                     /protein_id="WP_003572221.1"
+                     /translation="MSFISGFLTKDFCSIVADGRMSQGAKTVGENYKKFMLAESNILI
+                     ATTGNAQVADIIKDFIKRLHVQSNGAQLNWQLYVNVIQQFVKETLKEAKDIDGNCVNQ
+                     IVVICGVNGNKIMALAFGQTDAGYIQREYLPEENEQKFFTMTPPGVNPDAVTKEFISI
+                     TNKIEIRTYSDIVIVQSKLQDYVAEIDSGKSVNTHKMGMGARIDGINGRFKEWSSGN"
+ORIGIN      
+        1 attgcgctcg agaaatattg cttggataat ctggcatgac aaactcctca gtcggttttc
+       61 cacaattcta ccagattcag cagatactag acaggttcta agcactccac aacgaaccgg
+      121 gttgaatctt aaccattgat ggtatctcag atccctgggt tcaaacaaaa atagcgggcg
+      181 accaacgcag ttttctgcgt tagtcgcccg ctttggtttc tctattaaac acgacacgtg
+      241 gcctgaattt ctggagcccc cggtaaataa gcctcaatat ctggcgtgtt acgttgcgtg
+      301 taaaccgtta gtaatggtta aaaatactta aagacgtcca gtttatttaa tttttccatt
+      361 tgtacaatac caaaccagat cgtattagcc tttgcgcctg ccgttggttt tgtgaacaga
+      421 cttattcttt cgcaccagcg tggtagagtg gatctgttgc tcatcgtggt tattgtgtaa
+      481 aggtagatca caatgctcaa agatctggta aacccggtcc tttagattaa gggcattgtt
+      541 aatcacattg cgtaataatt ttaacggtga tttcttgatt gtttcctcga ttaactagtc
+      601 ggctttgtgt ttctagtgcg ttagcttttc acaaccgggg tcttaaaaag atcattcaag
+      661 gcttcagaca ttgttggatg agtatagatc atgtcgcgta atctttcgta aggtaatttg
+      721 gccttcattg ccaatgcaat tagattgatg gtttcatgag cctcagcggc atacaatgtt
+      781 gcccctaaaa taaggtgtgt tttttgatca acgcttacct tataaagccc gcgttgatcc
+      841 tccaagacac gggcctttgg aatcgccttg actgatagct tgaaggtttg taaatcataa
+      901 cctgcactct tagcttgacg ttcatttaag ccgacgttag ccagtggtgg atttaggaac
+      961 gaagcagtcg gtatcaccat tcgatcggcc gttgagcgat cccccttatc aaacaattga
+     1021 tctacaataa tacgaaaatc atccaatgag acataagtga acataggacc gccattaacg
+     1081 tcgcccaaag cccaaacgtt ttgtactgtg gtccttaaat gatcatcgac ctgaatagca
+     1141 ccacgactgg ttaaagcaat atcggtattt tctagcccta aactatttat attaggccgc
+     1201 cgaccgactg caactaatac cgcatcaaat tccgcagtgt tactttgatc accttgttga
+     1261 taatataatg taaccttctc accattatct tttacttgag ttagttgagt ctccggttta
+     1321 atctcgatcc ctgcgtcagt cagatctgct acgacctcgg tcgcaatatc aggatcttcg
+     1381 cgctctaaca atctggtatg ttggtcgaaa atcgttacat gcgtaccaaa ggaattaaac
+     1441 attccagcaa attcaaggcc aatataaccg ccaccaataa ttgctagtcg tttcggttgt
+     1501 ttctccaatt ccatagcttc tttagacgta aaaatccgct gaccgaattc taaccctggg
+     1561 attgatggcc aatttggaac cgctccagta ttaatgaaga tgcgttcacc tctcaccttc
+     1621 ttagttgttc catcactcat tacgactgcc aaaacataat tgtcgataaa acgtgctgac
+     1681 ccatcccaaa ccgttgctag tggctcatca gccaccatgt gatagttttt gtttcgcaac
+     1741 tgtctagtca tctcaccacg cttattaact gctgtagtga agtccacgcc acgttggcca
+     1801 ttaaaaatta aatttttaga tggtaggcag ccaacattga tgcaagtccc tccatacatt
+     1861 tgttttgacc gttcgatcag aagcacggtc tcatcatgct gcgccaagta cttagctaat
+     1921 gtcttacccg ccttaccaaa tccaataata atatttttaa atttatccat tgttttaccc
+     1981 gccttttact agtcatttgt tactgcactt attataagta agtaaagcgt caaaagcaag
+     2041 ttatatgctc aactacctat ttatctgact tgactttata gtcatcattt caccatctta
+     2101 tttgtctttt accacagttt tccctctagt agctgatttt atgaccttct ttacttttat
+     2161 aatcgtactg tctggtaggg tttgcgcccg ctcttggacc gccctactgg acgcttgtta
+     2221 tttcccattg cagcagtatt attagccttg cttgctgacc ttgctagtgt tgtagctttc
+     2281 ctttgctgtc aagagcggtt ttattgctct tggttgattt ttattttccc tgtataatgg
+     2341 actttcgact atttttaatc aactttctgc cagtttttag ggaacacacg tttgctttat
+     2401 atgctacaat acaggtaaaa gctaacggaa gtgatctaaa tgttttttga tgatgaaccg
+     2461 catggcgtgt tcttcttaat cgataacaag tccttttatg ctagttgcga agccgttgcc
+     2521 cggggcctta atcccttaaa agtcccgtta gtggtcctta gaatctgtct agtatctttt
+     2581 aagaactatc ttgaggaagg ccaatacaac catttgaaga ctgctgttaa gggcacgttc
+     2641 acagtttttc caaagtcgcc gacatttgtc tagccaacgc catgaacgtt caacgatcca
+     2701 tcgttgcggt aacaccgtga acatatgcaa ctcgttgcgt ttagctaccg tcgtcttagc
+     2761 attcaaaatg agcttcacct gatccgcaaa gtcattgcca gtgtagccac catcaaccat
+     2821 gacatgctga accagctcta aattttggct agccaaacta aacatagcca atgcacctga
+     2881 acgatctgat acattagctc gtgtcacgag aatggcttgt ggtaaaccat taatatcaac
+     2941 cgccatatga cgcttaatcc ctgaaatctt tttgccgcca tcgtagccac tatttttcgt
+     3001 taaatcagtg gttttaacac tttgagcatc aacaatcaca aacgacgttc gggccgatcg
+     3061 gccctgtgca aaacgatagg aagcgacagt ttttttaaaa gcctttctaa tagcgaatca
+     3121 gctgtcgggt ctggtttatc tcgccacata tcgtaatagc ggtagacagt gtgccattcc
+     3181 gggaaatcgt gcggtaattc acgccattga caccctgtag taagcgagta aaggatggca
+     3241 ttgaatacgt cataaagatc ataacgacgc ggtcttgtat gcttacggaa gttttctaaa
+     3301 tcaggttgta ttaacgcaaa ttgcgctcga gaaatattgc ttggataatc tggcatgaca
+     3361 aactcctcag tcggttttcc acaattctac cagattcagc agatactaga caggttctaa
+     3421 ggcgtaaaat ctgaactttg gcaacccgac ctgataaaga agtgccgctt aaaatatcag
+     3481 gaggtgcgtt aaaagactaa tgctaggata cccaaatgtg tgatatggca tttgtcgtct
+     3541 atgtctagcg gcttggcata gaacgaggcc gaagaaacga gatgttgtgg gaccaaatcc
+     3601 caccggcctc attgtccagt ttagcgaccg gacacagctt gcgatgaccc catctgacac
+     3661 tgggagagcg agcagcagac atatgaagca cagatatcac ctcaatgtag tattccagtt
+     3721 cacgctgggg tactattttt ttgaggtgat tagaaatgag ctttatttct ggatttttga
+     3781 ctaaagactt ttgctcaatt gtggcagatg gaagaatgtc tcaaggagca aaaacggttg
+     3841 gggaaaacta taaaaaattt atgttagccg aatcaaacat tttgattgca actacaggaa
+     3901 acgctcaagt tgctgacata ataaaggact tcataaagcg attacatgtt caaagcaacg
+     3961 gagctcagtt aaactggcaa ctttacgtaa atgtgatcca acagtttgtt aaggaaacgt
+     4021 taaaggaggc aaaagacata gatggaaatt gcgtaaatca aattgttgtt atttgcggag
+     4081 ttaatggtaa caaaatcatg gctttggcat ttggacaaac tgacgcaggt tatattcaac
+     4141 gtgagtactt gcctgaggaa aatgagcaaa agttctttac tatgactcct ccaggtgtga
+     4201 atccagatgc cgtcactaag gagttcatct cgattaccaa caaaatcgag attagaacat
+     4261 atagtgacat agttatagtt caaagcaaat tgcaagatta tgtggcagaa atcgattcgg
+     4321 gaaaatcagt taatacacat aagatgggga tgggggcgag gatagacgga atcaacggaa
+     4381 gatttaaaga atggtcctct ggtaattaaa ctacccgagt ttttagactc ggccggggat
+     4441 cactgcccag agatttcggg tgggaaagtt gatattattt ggctttgacg cttcggcgtc
+     4501 tttttattta cacgagcact ccgccaaacg gtgaggtgct atttttatgc gacggattta
+     4561 caattcaagt gcaacaaact agtcaaatag aaaagactca tcgcctgagt ccttgtaaaa
+     4621 tggaatcacc acaagaccaa ctacaa
+//
+LOCUS       NZ_VBSW01000044          954 bp    DNA     linear   CON 26-DEC-2025
+DEFINITION  Lacticaseibacillus paracasei strain FAM 3257 FAM3257_scf0044, whole
+            genome sequence.
+ACCESSION   NZ_VBSW01000044 NZ_VBSW01000000
+VERSION     NZ_VBSW01000044.1
+DBLINK      BioProject: PRJNA224116
+            BioSample: SAMN11653942
+            Assembly: GCF_005864195.1
+KEYWORDS    WGS; RefSeq.
+SOURCE      Lacticaseibacillus paracasei
+  ORGANISM  Lacticaseibacillus paracasei
+            Bacteria; Bacillati; Bacillota; Bacilli; Lactobacillales;
+            Lactobacillaceae; Lacticaseibacillus.
+REFERENCE   1  (bases 1 to 954)
+  AUTHORS   Roder,T., Wuthrich,D., Sattari,Z., Von Ah,U., Bar,C., Ronchi,F.,
+            Macpherson,A.J., Ganal-Vonarburg,S.C., Bruggmann,R. and Vergeres,G.
+  TITLE     The metagenome of a microbial culture collection derived from dairy
+            environment covers the genomic content of the human microbiome
+  JOURNAL   Unpublished
+REFERENCE   2  (bases 1 to 954)
+  AUTHORS   Wuthrich,D. and Roder,T.
+  TITLE     Direct Submission
+  JOURNAL   Submitted (15-MAY-2019) Agroscope, Agroscope, Schwarzenburgstrasse
+            161, Bern, Bern 3003, Switzerland
+COMMENT     REFSEQ INFORMATION: The reference sequence is identical to
+            VBSW01000044.1.
+            The annotation was added by the NCBI Prokaryotic Genome Annotation
+            Pipeline (PGAP). Information about PGAP can be found here:
+            https://www.ncbi.nlm.nih.gov/genome/annotation_prok/
+            
+            ##Genome-Assembly-Data-START##
+            Assembly Date          :: 15-APR-2014
+            Assembly Method        :: SPAdes v. 3.0.0
+            Genome Representation  :: Full
+            Expected Final Version :: Yes
+            Genome Coverage        :: 10x
+            Sequencing Technology  :: Illumina
+            ##Genome-Assembly-Data-END##
+            
+            ##Genome-Annotation-Data-START##
+            Annotation Provider               :: NCBI RefSeq
+            Annotation Name                   :: GCF_005864195.1-RS_2025_12_26
+            Annotation Date                   :: 12/26/2025 09:53:18
+            Annotation Pipeline               :: NCBI Prokaryotic Genome
+                                                 Annotation Pipeline (PGAP)
+            Annotation Method                 :: Best-placed reference protein
+                                                 set; GeneMarkS-2+
+            Annotation Software revision      :: 6.10
+            Features Annotated                :: Gene; CDS; rRNA; tRNA; ncRNA
+            Genes (total)                     :: 3,157
+            CDSs (total)                      :: 3,091
+            Genes (coding)                    :: 2,965
+            CDSs (with protein)               :: 2,965
+            Genes (RNA)                       :: 66
+            rRNAs                             :: 5, 1, 2 (5S, 16S, 23S)
+            complete rRNAs                    :: 5, 1, 1 (5S, 16S, 23S)
+            partial rRNAs                     :: 1 (23S)
+            tRNAs                             :: 55
+            ncRNAs                            :: 3
+            Pseudo Genes (total)              :: 126
+            CDSs (without protein)            :: 126
+            Pseudo Genes (ambiguous residues) :: 0 of 126
+            Pseudo Genes (frameshifted)       :: 56 of 126
+            Pseudo Genes (incomplete)         :: 64 of 126
+            Pseudo Genes (internal stop)      :: 16 of 126
+            Pseudo Genes (multiple problems)  :: 9 of 126
+            ##Genome-Annotation-Data-END##
+FEATURES             Location/Qualifiers
+     source          1..954
+                     /organism="Lacticaseibacillus paracasei"
+                     /mol_type="genomic DNA"
+                     /submitter_seqid="FAM3257_scf0044"
+                     /strain="FAM 3257"
+                     /db_xref="taxon:1597"
+                     /geo_loc_name="Switzerland"
+                     /collection_date="1990"
+     gene            572..>742
+                     /locus_tag="FEZ40_RS17150"
+                     /pseudo
+     CDS             572..>742
+                     /locus_tag="FEZ40_RS17150"
+                     /inference="COORDINATES: protein motif:HMM:NF016148.6"
+                     /note="incomplete; partial in the middle of a contig;
+                     missing C-terminus; Derived by automated computational
+                     analysis using gene prediction method: Protein Homology."
+                     /pseudo
+                     /codon_start=1
+                     /transl_table=11
+                     /product="phage head morphogenesis protein"
+ORIGIN      
+        1 gattttaatt cgttcggaat aggttatact agacaaaaga tcagctccta aaagatgggt
+       61 ttgtggtaaa caccatttta aaggaagctg atcttttttt gtccgaacag cgttcggatt
+      121 aattttacaa tctacctttt accaagcaat tgatgaaatg ctagctaacg ctagtcctag
+      181 taataaattg tctaaacgct tgcaagcaat ctttgcccaa gcatctattt ctcggcgtga
+      241 tatgttgggt gcaatgattg gcgccggtat gaatattgct acagcaaaaa gtgaatcatt
+      301 tgcagttaat gaactcaaac agcagtatat cgatggctat aataattcaa gccctaataa
+      361 actatcaaca gttccagata aagtagccaa ccaagctgag tattctcaac gaatttgggt
+      421 gcatggcgac gtcatgacga cacgaatgaa agaaaccctg aacaagggtt tgagtcgccg
+      481 catgaaaaaa tcagacatca ataaaatgac ccgcagtatt cctcaaagcg gtgatcgaat
+      541 tgatgacaat ttagcaacgc ctatgaacca aatgctatcc agaattcata cgttaacaac
+      601 taacgaagct atacgcaata gcaacggtgg taagaataga gcgtatgatg aacagaatgt
+      661 tcagtatgtg atgtggttaa ccgaggaaga tgatcgtgtt tgtgatattt gtgaaccact
+      721 tgatagacaa acatttgcct atggacaagc accgattcca gtcacggata ctcatccaag
+      781 gtgtcgttgc cagctggtag cctgtgatga agatgggaat ctgctgtctg gtgaacttga
+      841 tagggtattt aaggagacga attgtcaact caagtgcaac tttttaccca tgaagacttc
+      901 tgatggcgtc ttccagccta agaccttgcg tggtcgatta ttcagttgtt caat
+//
+LOCUS       NZ_VBSW01000048          659 bp    DNA     linear   CON 26-DEC-2025
+DEFINITION  Lacticaseibacillus paracasei strain FAM 3257 FAM3257_scf0048, whole
+            genome sequence.
+ACCESSION   NZ_VBSW01000048 NZ_VBSW01000000
+VERSION     NZ_VBSW01000048.1
+DBLINK      BioProject: PRJNA224116
+            BioSample: SAMN11653942
+            Assembly: GCF_005864195.1
+KEYWORDS    WGS; RefSeq.
+SOURCE      Lacticaseibacillus paracasei
+  ORGANISM  Lacticaseibacillus paracasei
+            Bacteria; Bacillati; Bacillota; Bacilli; Lactobacillales;
+            Lactobacillaceae; Lacticaseibacillus.
+REFERENCE   1  (bases 1 to 659)
+  AUTHORS   Roder,T., Wuthrich,D., Sattari,Z., Von Ah,U., Bar,C., Ronchi,F.,
+            Macpherson,A.J., Ganal-Vonarburg,S.C., Bruggmann,R. and Vergeres,G.
+  TITLE     The metagenome of a microbial culture collection derived from dairy
+            environment covers the genomic content of the human microbiome
+  JOURNAL   Unpublished
+REFERENCE   2  (bases 1 to 659)
+  AUTHORS   Wuthrich,D. and Roder,T.
+  TITLE     Direct Submission
+  JOURNAL   Submitted (15-MAY-2019) Agroscope, Agroscope, Schwarzenburgstrasse
+            161, Bern, Bern 3003, Switzerland
+COMMENT     REFSEQ INFORMATION: The reference sequence is identical to
+            VBSW01000048.1.
+            The annotation was added by the NCBI Prokaryotic Genome Annotation
+            Pipeline (PGAP). Information about PGAP can be found here:
+            https://www.ncbi.nlm.nih.gov/genome/annotation_prok/
+            
+            ##Genome-Assembly-Data-START##
+            Assembly Date          :: 15-APR-2014
+            Assembly Method        :: SPAdes v. 3.0.0
+            Genome Representation  :: Full
+            Expected Final Version :: Yes
+            Genome Coverage        :: 10x
+            Sequencing Technology  :: Illumina
+            ##Genome-Assembly-Data-END##
+            
+            ##Genome-Annotation-Data-START##
+            Annotation Provider               :: NCBI RefSeq
+            Annotation Name                   :: GCF_005864195.1-RS_2025_12_26
+            Annotation Date                   :: 12/26/2025 09:53:18
+            Annotation Pipeline               :: NCBI Prokaryotic Genome
+                                                 Annotation Pipeline (PGAP)
+            Annotation Method                 :: Best-placed reference protein
+                                                 set; GeneMarkS-2+
+            Annotation Software revision      :: 6.10
+            Features Annotated                :: Gene; CDS; rRNA; tRNA; ncRNA
+            Genes (total)                     :: 3,157
+            CDSs (total)                      :: 3,091
+            Genes (coding)                    :: 2,965
+            CDSs (with protein)               :: 2,965
+            Genes (RNA)                       :: 66
+            rRNAs                             :: 5, 1, 2 (5S, 16S, 23S)
+            complete rRNAs                    :: 5, 1, 1 (5S, 16S, 23S)
+            partial rRNAs                     :: 1 (23S)
+            tRNAs                             :: 55
+            ncRNAs                            :: 3
+            Pseudo Genes (total)              :: 126
+            CDSs (without protein)            :: 126
+            Pseudo Genes (ambiguous residues) :: 0 of 126
+            Pseudo Genes (frameshifted)       :: 56 of 126
+            Pseudo Genes (incomplete)         :: 64 of 126
+            Pseudo Genes (internal stop)      :: 16 of 126
+            Pseudo Genes (multiple problems)  :: 9 of 126
+            ##Genome-Annotation-Data-END##
+FEATURES             Location/Qualifiers
+     source          1..659
+                     /organism="Lacticaseibacillus paracasei"
+                     /mol_type="genomic DNA"
+                     /submitter_seqid="FAM3257_scf0048"
+                     /strain="FAM 3257"
+                     /db_xref="taxon:1597"
+                     /geo_loc_name="Switzerland"
+                     /collection_date="1990"
+     gene            <1..>659
+                     /locus_tag="FEZ40_RS16660"
+                     /old_locus_tag="FEZ40_16660"
+     CDS             <1..>659
+                     /locus_tag="FEZ40_RS16660"
+                     /old_locus_tag="FEZ40_16660"
+                     /inference="COORDINATES: similar to AA
+                     sequence:RefSeq:WP_003644186.1"
+                     /note="Derived by automated computational analysis using
+                     gene prediction method: Protein Homology."
+                     /codon_start=1
+                     /transl_table=11
+                     /product="mucin-binding protein"
+                     /protein_id="WP_405055457.1"
+                     /translation="KTVNETVHYVYKDGTTAHDDYVATPVEFTRQVSTNAVTGEKTYG
+                     AWSAEQTFATVTSPAIKGYTPDQTEIGTQTVSGDSKDLDFTVVYTKDAPTVTTETKTV
+                     NETVHYVYKDGTTAHDDYVATPVEFTRQVSTNAVTGEKTYGAWSAEQTFAAVTSPAIK
+                     GYTPDQTEIGTQTVSGDSKDLDFTVVYTKDAPTVTTETKTVNETVHYVYKDGTTAHDD
+                     YV"
+ORIGIN      
+        1 aagacggtta atgaaactgt tcattacgtc tacaaagatg gcacgactgc ccatgacgat
+       61 tatgtagcca caccggttga atttacgcgt caagtatcaa ctaatgcagt tactggggaa
+      121 aagacctatg gggcttggtc agctgaacaa acctttgcga cggtaactag cccagctatt
+      181 aagggctata cgccagacca gactgaaatt gggacgcaaa ctgtaagcgg tgactctaaa
+      241 gatcttgact ttacagtggt ttatacaaag gatgcaccaa cggtgaccac tgaaacaaag
+      301 acggttaatg aaactgttca ttacgtctac aaagatggca cgactgccca tgacgattat
+      361 gtagccacac cggttgaatt tacgcgtcaa gtatcaacta atgcagttac tggggaaaag
+      421 acctatgggg cttggtcagc tgaacaaacc tttgcggcgg taactagccc agctattaag
+      481 ggctatacgc cagaccagac tgaaattggg acgcaaactg taagcggtga ctctaaagat
+      541 cttgacttta cagtggttta tacaaaggat gcaccaacgg tgaccactga aacaaagacg
+      601 gttaatgaaa ctgttcatta cgtctacaaa gatggcacga ctgcccatga cgattatgt
+//

@@ -15,9 +15,22 @@ from .genbank_to_fasta import GenBankToFasta
 # normalize_contigs uses pure text replacement (no BioPython write at all).
 # normalize uses BioPython write for feature edits then text-patches headers.
 
-_DATE_RE = re.compile(
-    r'\b(\d{2}-(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)-\d{4})\b'
-)
+_DATE_RE = re.compile(r'\b(\d{1,2})-([^\W\d_]{3})-(\d{4})\b')
+_MONTHS = ('JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC')
+# Prokka writes the month in the language of the system, e.g. 29-DEZ-2026
+_GERMAN_MONTHS = {'MÄR': 'MAR', 'MRZ': 'MAR', 'MAI': 'MAY', 'OKT': 'OCT', 'DEZ': 'DEC'}
+_UNKNOWN_DATE = '01-JAN-1980'  # Biopython writes this if it does not know the date
+
+
+def _find_date(text: str) -> str | None:
+    """Find a date in a LOCUS line. Returns it in the GenBank format, e.g. 08-SEP-2023, or None."""
+    for day, month, year in _DATE_RE.findall(text or ''):
+        month = _GERMAN_MONTHS.get(month.upper(), month.upper())
+        if month in _MONTHS:
+            return f'{day.zfill(2)}-{month}-{year}'
+    return None
+
+
 _TOPOLOGY_RE = re.compile(r'\b(circular|linear)\b')
 _DIVISION_RE = re.compile(
     r'\b(BCT|VRL|PHG|SYN|UNA|RNA|CON|ROD|MAM|INV|PLN|PRI|HUM|ENV|PAT|'
@@ -199,9 +212,7 @@ def _scan_locus_tokens(line: str, acc: dict) -> None:
         if m:
             acc['data_file_division'] = m.group(1)
     if acc['date'] is None:
-        m = _DATE_RE.search(line)
-        if m:
-            acc['date'] = m.group(1)
+        acc['date'] = _find_date(line)
 
 
 def _restore_locus_fields(rec, raw: dict) -> None:
@@ -213,8 +224,7 @@ def _restore_locus_fields(rec, raw: dict) -> None:
         rec.annotations['topology'] = raw['topology']
     if rec.annotations.get('data_file_division') in _KNOWN_TOPOLOGY and raw['data_file_division']:
         rec.annotations['data_file_division'] = raw['data_file_division']
-    date = rec.annotations.get('date', '')
-    if (not date or date in _KNOWN_DIVISION or date == '01-JAN-1980') and raw['date']:
+    if raw['date']:
         rec.annotations['date'] = raw['date']
 
 
@@ -452,8 +462,14 @@ class GenBankFile(GenomeFile):
 
     def _annotation_metadata(self, rec, comment: str) -> dict:
         """The name, version and date of the annotation tool."""
-        def gbk_date() -> str:
-            return date_to_string(datetime.strptime(rec.annotations['date'], '%d-%b-%Y'))  # 08-SEP-2023
+        def gbk_date() -> str | None:
+            date = _find_date(rec.annotations.get('date'))
+            if date in (None, _UNKNOWN_DATE):
+                logging.warning(f'Could not read the date of the annotation from {os.path.basename(self.path)}: '
+                                f'{rec.annotations.get("date")!r}')
+                return None
+            day, month, year = date.split('-')
+            return f'{year}-{_MONTHS.index(month) + 1:02}-{day}'
 
         if 'prokka' in comment:
             return dict(

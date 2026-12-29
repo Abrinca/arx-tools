@@ -1,0 +1,399 @@
+LOCUS       SAMEA897817.contig00089 4848 bp    DNA     linear   UNK 31-AUG-2024
+DEFINITION  SAMEA897817.contig00089, whole genome shotgun sequence.
+ACCESSION   SAMEA897817.contig00089
+VERSION     SAMEA897817.contig00089
+KEYWORDS    .
+SOURCE      None
+  ORGANISM  .
+            .
+COMMENT     Annotated with Bakta
+            Software: v1.9.4
+            Database: v5.1, full
+            DOI: 10.1099/mgen.0.000685
+            URL: github.com/oschwengers/bakta
+            
+            ##Genome Annotation Summary:##
+            Annotation Date                :: 08/31/2024, 09:06:22
+            CDSs                           ::     4
+            tRNAs                          ::     0
+            tmRNAs                         ::     0
+            rRNAs                          ::     0
+            ncRNAs                         ::     0
+            regulatory ncRNAs              ::     0
+            CRISPR Arrays                  ::     0
+            oriCs/oriVs                    ::     0
+            oriTs                          ::     0
+            gaps                           ::     0
+            pseudogenes                    ::     1
+FEATURES             Location/Qualifiers
+     source          1..4848
+                     /mol_type="genomic DNA"
+     gene            220..1263
+                     /locus_tag="BOMBKL_20075"
+     CDS             220..1263
+                     /db_xref="EC:2.4.2.18"
+                     /db_xref="KEGG:K00766"
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI00001650CC"
+                     /db_xref="UniRef:UniRef100_A0A0E8W551"
+                     /db_xref="UniRef:UniRef50_A0R048"
+                     /db_xref="UniRef:UniRef90_A0A1X2LXA1"
+                     /product="Anthranilate phosphoribosyltransferase"
+                     /locus_tag="BOMBKL_20075"
+                     /protein_id="gnl|Bakta|BOMBKL_20075"
+                     /translation="MPSWPQILGRLTDNRDLARGQAAWAMDQIMTGNARPAQIAAFAVA
+                     MTMKAPTADEVGELAGVMLSHAHPLPADTVPDDAVDVVGTGGDGVNTVNLSTMAAIVVA
+                     AAGVPVVKHGNRAASSLSGGADTLEALGVRIDLGPDLVARSLAEVGIGFCFAPRFHPSY
+                     RHAAAVRREIGVPTVFNLLGPLTNPARPRAGLIGCAFADLAEVMAGVFAARRSSVLVVH
+                     GDDGLDELTTTTTSTIWRVAAGSVDKLTFDPAGFGFARAQLDQLAGGDAQANAAAVRAV
+                     LGGARGPVRDAVVLNAAGAIVAHAGLSSRAEWLPAWEEGLRRASAAIDTGAAEQLLARW
+                     VRFGRQI"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA
+                     sequence:UniRef:UniRef100_A0A0E8W551"
+     gene            complement(1138..3081)
+                     /locus_tag="BOMBKL_20080"
+                     /gene="dnaQ"
+     CDS             complement(1138..3081)
+                     /db_xref="COG:COG0847"
+                     /db_xref="COG:L"
+                     /db_xref="EC:3.1.-.-"
+                     /db_xref="GO:0003677"
+                     /db_xref="GO:0003887"
+                     /db_xref="GO:0004519"
+                     /db_xref="GO:0004527"
+                     /db_xref="GO:0005829"
+                     /db_xref="GO:0005886"
+                     /db_xref="GO:0006260"
+                     /db_xref="GO:0006289"
+                     /db_xref="GO:0006974"
+                     /db_xref="GO:0009274"
+                     /db_xref="GO:0009380"
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI0000EF4860"
+                     /db_xref="UniRef:UniRef100_A0A0E8WDI0"
+                     /db_xref="UniRef:UniRef50_P9WLJ0"
+                     /db_xref="UniRef:UniRef90_P9WLJ0"
+                     /product="DEDD exonuclease domain-containing protein"
+                     /locus_tag="BOMBKL_20080"
+                     /protein_id="gnl|Bakta|BOMBKL_20080"
+                     /translation="MSVQGPNVAAMGATGGTQLSFADLAHAQGAAWTPADEMSLRETTF
+                     VVVDLETTGGRTTGNDATPPDAITEIGAVKVCGGAVLGEFATLVNPQHSIPPQIVRLTG
+                     ITTAMVGNAPTIDAVLPMFFEFAGDSVLVAHNAGFDIGFLRAAARRCDITWPQPQVLCT
+                     MRLARRVLSRDEAPSVRLAALARLFAVASNPTHRALDDARATVDVLHALIERVGNQGVH
+                     TYAELRSYLPNVTQAQRCKRVLAETLPHRPGVYLFRGPSGEVLYVGTAADLRRRVSQYF
+                     NGTDRRKRMTEMVMLASSIDHVECAHPLEAGVRELRMLSTHAPPYNRRSKFPYRWWWVA
+                     LTDEAFPRLSVIRAPRHDRVVGPFRSRSKAAETAALLARCTGLRTCTTRLTRSARHGPA
+                     CPELEVSACPAARDVTAAQYAEAVLRAAALIGGLDNAALAAAVQQVTELAERRRYESAA
+                     RLRDHLATAIEALWHGQRLRALAALPELIAAKPDGPREGGYQLAVIRHGQLAAAGRAPR
+                     GVPPMPVVDAIRRGAQAILPTPAPLGGALVEEIALIARWLAEPGVRIVGVSNDAAGLAS
+                     PVRSAGPWAAWAATARSAQLAGEQLSRGWQSDLPTEPHPSREQLFGRTGVDCRTGPPQP
+                     LLPGRQPFSTAG"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA
+                     sequence:UniRef:UniRef100_A0A0E8WDI0"
+                     /gene="dnaQ"
+     gene            3158..>3436
+                     /locus_tag="BOMBKL_20085"
+                     /pseudogene="unitary"
+     CDS             3158..>3436
+                     /note="Frameshift due to insertion around 3434."
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI00000D2CA0"
+                     /db_xref="UniRef:UniRef100_A0A045GW14"
+                     /db_xref="UniRef:UniRef50_A0A045GW14"
+                     /db_xref="UniRef:UniRef90_A0A045GW14"
+                     /product="hypothetical protein"
+                     /locus_tag="BOMBKL_20085"
+                     /pseudogene="unitary"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA
+                     sequence:UniRef:UniRef100_A0A045GW14"
+     gene            3598..4779
+                     /locus_tag="BOMBKL_20090"
+                     /gene="ripC"
+     CDS             3598..4779
+                     /db_xref="COG:COG0791"
+                     /db_xref="COG:M"
+                     /db_xref="EC:3.4.-.-"
+                     /db_xref="GO:0005576"
+                     /db_xref="GO:0006508"
+                     /db_xref="GO:0008234"
+                     /db_xref="SO:0001217"
+                     /db_xref="UniRef:UniRef50_P9WHU2"
+                     /db_xref="UniRef:UniRef90_P9WHU2"
+                     /product="peptidoglycan hydrolase RipC"
+                     /locus_tag="BOMBKL_20090"
+                     /protein_id="gnl|Bakta|BOMBKL_20090"
+                     /translation="MARLRKQILRLDQRWLIARVIMRSAIGFFASFTVSSGVLAANVLA
+                     DPADDALAKLNELSRQAEQTTEALHSAQLDLNEKLAAQRAADQKLADNRTALDAARARL
+                     ATFQTAVNKVAAATYMGGRTHGMDAILTAESPQLLIDRLSVQRVMAHQMSTQMARFKAA
+                     GEQAVKAEQAAAKSAADSRSAAEQAAAVRANLQHKQSQLQVQIAVVKSQYVALTPEERT
+                     ALADPGPVPAVAAIAPGAPPAALPPGAPPGDGPAPGVAPPPGGMPGLPFVQPDGAGGDR
+                     TAVVQAALTQVGAPYAWGGAAPGGFDCSGLVMWAFQQAGIALPHSSQALAHGGQPVALS
+                     DLQPGDVLTFYSDASHAGIYIGDGLMVHSSTYGVPVRVVPMDSSGPIYDARRY"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA sequence:UniRef:UniRef90_P9WHU2"
+                     /gene="ripC"
+ORIGIN
+        1 ccgccggctg aggtctcaga tcagagagtc tccggactca ccggggcggt tcatcagttc
+       61 cgcgtgtcgc ccggccgttt ggttagcgca agtcgtcgac gtgttcaggg cgcggttggg
+      121 gttggttgat cctcatggga ccatcagcgc gtggcgctgt cagctgaggg ttcttcgggg
+      181 ggatctcgcg ggggctcgcc gaaagcagaa gccgcatcgg tgccgtcctg gccgcagatt
+      241 ttggggcggt tgaccgacaa ccgcgatctg gcgcggggcc aggctgcctg ggccatggac
+      301 cagatcatga ccggcaatgc gcggccggcg cagatcgccg ccttcgcggt ggcgatgacg
+      361 atgaaggctc cgaccgccga cgaagtcggt gagctcgctg gcgtcatgct cagccacgcg
+      421 catccgttgc ccgccgatac ggtccccgac gacgccgtcg acgtcgtcgg caccggtggc
+      481 gacggagtca acacggtgaa cctatccacc atggcggcga ttgtggtggc ggctgcgggt
+      541 gtgccggtgg tcaagcacgg caaccgagcg gcgtcctcgt tgtccggtgg cgccgacacg
+      601 ctggaggcgc tgggggtgcg catcgacctg ggacccgacc tggtcgcgcg cagcctcgcg
+      661 gaggttggga tcgggttctg cttcgcgccg cggttccatc cctcctaccg gcacgcggcc
+      721 gcggtacgcc gcgagatcgg tgtgcccacc gtgttcaatc ttctcgggcc gctgaccaat
+      781 ccggcccggc cccgggctgg actgatcgga tgcgcgttcg ccgacctcgc cgaagtgatg
+      841 gccggggtgt ttgctgcgcg ccggtccagt gtgctggtgg tacacggcga cgatgggctg
+      901 gacgagttga ccaccaccac cacgagcacg atctggcgcg ttgcggcggg cagcgtggat
+      961 aagttgacgt ttgatcccgc cggattcggg tttgcgcgcg cccagcttga ccagctggct
+     1021 ggaggcgatg cgcaagccaa cgcggccgcg gtgcgcgcgg tgttgggcgg tgccaggggc
+     1081 ccggtccggg acgctgtggt gctcaacgcc gccggtgcga tcgtcgccca cgccggatta
+     1141 tccagccgtg ctgaatggct gccggcctgg gaggaggggt tgcggcgggc cagtgcggca
+     1201 atcgacaccg gtgcggccga acagttgctc gcgcgatggg tgcggttcgg tcggcagatc
+     1261 tgactgccaa cctctgctga gctgctcgcc ggccaactgg gccgagcgcg ccgttgccgc
+     1321 ccacgctgcc cacgggccgg ccgagcgcac tggggaggcc aaccctgcgg cgtcgttcga
+     1381 gaccccgacg atgcgcactc ccggctcggc cagccagcgg gcgatgagcg cgatctcctc
+     1441 caccagtgcc ccgccgagcg gtgccggcgt aggcaggatc gcctgagcgc cgcggcggat
+     1501 ggcgtcgacc acaggcatcg gaggaacccc gcgcggtgcc ctgccggcag cggcgagttg
+     1561 gccgtggcga atgacggcca gttggtagcc gccctccctg gggccgtccg gcttggcggc
+     1621 gatcaactcg ggcagcgcgg ccagtgctcg caatcgttgg ccatgccaca acgcctcgat
+     1681 ggcggtggcg aggtggtcac gcagtcgggc agcgctctca tagcgacggc gctcggcgag
+     1741 ctcagtgacc tgttgaacgg ccgcggccag cgcggcgttg tccaatccgc cgatcaaggc
+     1801 cgccgcgcgc agtaccgcct cggcgtattg cgcggccgtg acgtcgcggg cggccgggca
+     1861 ggccgacact tccagctcgg ggcaggcggg tccgtgccgg gcggaacgtg tcagccgagt
+     1921 ggtgcaggtt cgcagtcccg tgcagcgtgc cagcagcgct gccgtctcgg cggccttgga
+     1981 gcgggatcgg aacgggccga cgacgcggtc gtgtcgcggg gcccggatga ccgacaggcg
+     2041 tggaaatgct tcatcggtga gcgccaccca ccaccaccgg tatgggaact tcgacctgcg
+     2101 gttatacggc ggggcatgcg tcgacagcat ccgcagctca cggacaccgg cctccagggg
+     2161 gtgcgcgcat tcgacatgat cgatcgagct ggccagcatg accatctccg tcatccgctt
+     2221 gcggcggtcg gtgccgttga agtactggct tacccggcgg cgcaagtccg ccgcggtgcc
+     2281 gacatagagc acctcgcccg acggtccgcg gaacaggtac acccccggcc ggtgcggcag
+     2341 tgtttccgcc agtacccgtt tgcagcgctg cgcctgggtc acgttgggca gatacgagcg
+     2401 cagctcggca taggtgtgca cgccctggtt gcccactcgc tcgatgagtg cgtgcagcac
+     2461 gtcgacggtg gcgcgagcgt cgtcgagggc gcggtgggtg gggttgctgg cgacggcgaa
+     2521 cagccgcgct agcgcggcca gacgcacgct aggggcttcg tctcggctca gcacccgccg
+     2581 ggccagccgc atcgtgcaca acacctgtgg ttggggccag gtgatatcgc accgcctcgc
+     2641 ggcggcgcgc aggaatccga tatcgaaccc agcgttgtgg gccacgagca ccgagtcgcc
+     2701 ggcgaactcg aagaacatcg gcaggacggc gtcgatcgtc ggggcattac ccaccatcgc
+     2761 cgtagtgata ccggtgagcc gcacgatctg gggcggaatg ctgtgttgcg ggtttaccag
+     2821 ggtggcgaat tcaccgagca ccgcgccgcc gcataccttg accgccccga tttcggtgat
+     2881 cgcgtccggc ggtgttgcgt cgttacccgt cgtgcgccca cctgtggttt ccaggtcgac
+     2941 cacgacgaag gtggtctcgc gcagggacat ctcgtcggct ggggtccagg ctgccccctg
+     3001 ggcgtgtgcc aggtcggcga aactcagctg agtcccaccg gttgcaccca tggccgcgac
+     3061 gttaggcccc tgcactgaca cgcaaacgct ccctacgccg agcgcgcacg cggcggcaac
+     3121 ggatgtcggt gctcgcgatt agcgttcgga cgacctcatg agccaagccg agaggaacga
+     3181 ccccatggca cgcagcggac cagacactag cggcggcaca gcccccgggc cgggggcgcc
+     3241 ggtggtaatc gactgtgacg attgcgcggc gcgcggatct ggatgccgcg actgtgtggt
+     3301 cagcgtgctc atcggggtac cggaaagcct gtcgcatgac gagcgtgctg cgttggaagt
+     3361 gctcgccgat gtcggattgg cccctcggtt gcgcctggtg ccggtccgcc gccagcgcgg
+     3421 atccggtgtc gcgtaaggtc gttgcgtgtc gatgcccctg gagccctata gcagaagtac
+     3481 gatcgtccac agcgaaatgg tagaaatcta tccattttct taacttcccc ttttggacaa
+     3541 ttccgagatc gtttcgtaac ctgtttgaga cctaaaccag ctcgacgtca tccgtcgatg
+     3601 gcccgtttaa ggaagcaaat tttgaggctc gaccagaggt ggttgatcgc gcgtgtaatc
+     3661 atgcggtccg ccataggttt ctttgcgagc ttcaccgtct cctccggcgt cctggccgcg
+     3721 aatgtgctgg ctgatccggc cgacgacgcg ctggccaagc tcaacgagtt atcccggcag
+     3781 gccgagcaga ccaccgaggc gctgcacagt gcgcagctgg atctcaacga aaagctcgct
+     3841 gcccagcggg ccgccgacca gaagcttgcg gacaacagaa cggccttgga tgctgcgaga
+     3901 gcacgcttgg cgacttttca gacggcggtg aacaaggtcg cggccgctac ctacatgggt
+     3961 ggtcgtaccc acggcatgga tgcgatcctg acggcggagt ccccgcaact gttgatcgat
+     4021 cggctatcgg tacagcgggt gatggcgcat caaatgtcca cgcagatggc ccgtttcaag
+     4081 gccgctggag aacaggccgt caaggccgag caggctgcag ccaaatcggc ggccgattcc
+     4141 aggtccgcgg ccgagcaagc tgccgcggta cgagcgaatc tgcagcacaa acagagccag
+     4201 ctgcaggtgc agattgccgt cgtcaagtcg caatacgtcg cgttgacgcc ggaggagcgc
+     4261 acggccctcg ctgatccagg accggtcccg gcggttgctg cgatcgcccc cggggcccca
+     4321 cctgcggcgt tgccgcccgg tgcgccgcct ggcgacggcc cggcgcctgg cgtggcgccg
+     4381 ccgcctggtg ggatgcccgg attgcctttc gtgcagcccg acggcgctgg cggcgaccgt
+     4441 acggccgttg tccaagcggc gttgacgcag gtcggcgcgc cctacgcgtg gggtggtgcc
+     4501 gcgcccggcg ggttcgactg ctcaggcttg gtgatgtggg cgttccagca ggctggtatc
+     4561 gcgttaccgc actccagcca ggcgctggct cacggtggtc agccggtcgc gttgtcggat
+     4621 ctgcagcccg gcgacgtgtt gaccttctat tccgacgcgt cacacgcagg catctacatc
+     4681 ggtgatggtc ttatggttca ttcctccacc tacggtgttc cggtgcgggt ggtgccgatg
+     4741 gactcgtcgg ggccgatcta cgacgcccgc cgttactgac cggctccgcg cgcggggggg
+     4801 tttgcctcgg gtctttctgg gctgtttggt ttttgggggg ctgggtgg
+//
+LOCUS       SAMEA897817.contig00110 1899 bp    DNA     linear   UNK 31-AUG-2024
+DEFINITION  SAMEA897817.contig00110, whole genome shotgun sequence.
+ACCESSION   SAMEA897817.contig00110
+VERSION     SAMEA897817.contig00110
+KEYWORDS    .
+SOURCE      None
+  ORGANISM  .
+            .
+COMMENT     Annotated with Bakta
+            Software: v1.9.4
+            Database: v5.1, full
+            DOI: 10.1099/mgen.0.000685
+            URL: github.com/oschwengers/bakta
+            
+            ##Genome Annotation Summary:##
+            Annotation Date                :: 08/31/2024, 09:06:22
+            CDSs                           ::     4
+            tRNAs                          ::     0
+            tmRNAs                         ::     0
+            rRNAs                          ::     0
+            ncRNAs                         ::     0
+            regulatory ncRNAs              ::     0
+            CRISPR Arrays                  ::     0
+            oriCs/oriVs                    ::     0
+            oriTs                          ::     0
+            gaps                           ::     0
+            pseudogenes                    ::     1
+FEATURES             Location/Qualifiers
+     source          1..1899
+                     /mol_type="genomic DNA"
+     gene            16..246
+                     /locus_tag="BOMBKL_20470"
+     CDS             16..246
+                     /product="hypothetical protein"
+                     /locus_tag="BOMBKL_20470"
+                     /protein_id="gnl|Bakta|BOMBKL_20470"
+                     /translation="MSPPAPPLPPAPPLTPAAPDPPAPPLPINQPPSPPLAPVPGAPLA
+                     PLPINGRPVFARKNSLIGSSSGDTAAASAAA"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+     gene            <537..797
+                     /locus_tag="BOMBKL_20475"
+                     /pseudogene="unitary"
+     CDS             <537..797
+                     /note="Internal stop codon at 450. Nonsense mutation around
+                     450."
+                     /db_xref="RefSeq:WP_003904373.1"
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI0001C595DF"
+                     /db_xref="UniRef:UniRef100_A0A0E8W2P1"
+                     /db_xref="UniRef:UniRef50_A0A0E8W2P1"
+                     /db_xref="UniRef:UniRef90_A0A0E8W2P1"
+                     /product="hypothetical protein"
+                     /locus_tag="BOMBKL_20475"
+                     /pseudogene="unitary"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA sequence:RefSeq:WP_003904373.1"
+     gene            complement(769..933)
+                     /locus_tag="BOMBKL_20480"
+     CDS             complement(769..933)
+                     /db_xref="SO:0001217"
+                     /db_xref="UniParc:UPI0001D31F79"
+                     /db_xref="UniRef:UniRef100_A0A0U0T2U3"
+                     /db_xref="UniRef:UniRef50_A0A0U0T2U3"
+                     /db_xref="UniRef:UniRef90_A0A0U0T2U3"
+                     /product="hypothetical protein"
+                     /locus_tag="BOMBKL_20480"
+                     /protein_id="gnl|Bakta|BOMBKL_20480"
+                     /translation="MSSSATAAYSALSDDHTPAADNTEPGPGPLLSNAECTSGGEAIHS
+                     VIAVNTTED"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /inference="similar to AA
+                     sequence:UniRef:UniRef100_A0A0U0T2U3"
+     gene            complement(1621..1899)
+                     /locus_tag="BOMBKL_20485"
+     CDS             complement(1621..1899)
+                     /product="hypothetical protein"
+                     /locus_tag="BOMBKL_20485"
+                     /protein_id="gnl|Bakta|BOMBKL_20485"
+                     /translation="MLAAGADAGAAADATAAPGAAMVGAIATAGNVGGAAATGASAGIA
+                     AGCMPAKPDSPANPVTAPKLEMTEPSATASNCGDWLNASTICTMWVG"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+ORIGIN
+        1 gcgccgccgt tgccgatgag cccgccggcg ccgccgttgc cgccggcccc gccgttgacg
+       61 ccggccgcgc cggatcctcc ggcgccgccg ttgccgatta accagccgcc gtccccgcca
+      121 ttggccccgg tgccgggggc gccgttggcg ccgttgccga tcaacgggcg cccggtattc
+      181 gccaggaaga actcgttgat cggatccagc agcggcgaca ccgcggcggc ctcggcggcc
+      241 gcataggcgc cgccaccgga ggtcaatgcc tgcacgaact gggcatgaaa cgcctgcgct
+      301 tgggcgctga gcgcctgata ggcctggccg tgggcgccga acagcgccgc aaccgccgtc
+      361 gagacttcat cggcacccgc ggccagcagt gctgtggtgt tggccgccgc ggctgcgttt
+      421 gccgcgctga tgctcgactc gagactggct aaatccgttg ccgctgccgc gataacctct
+      481 ggcgccgcaa tcacaaacga catctgacac ctcccaatac gcatgaccgc tctgtcatgc
+      541 cgacccgggg aacgtcacca gcaaaaatcg gcgggctaca gaataactcc ggcccgggaa
+      601 agggatttgg tatttcccaa aatatctccc acatttatgc ggtcggcgcg tcggccgacg
+      661 ggagctggca gcacccgtgg gccggcgccg agcgttcgct ggtgtccggc tgggacttgc
+      721 attgcggcgc gccgtggtgt ggaatagtgg taatgaaaat catgttcatc agtcctctgt
+      781 ggtgtttacg gctatgacgc tgtggatggc ctcgccgccc gaggtgcatt cggcgttgct
+      841 cagcagcggg ccggggccgg gctcggtgtt gtcggcggcc ggggtgtggt cgtcgctgag
+      901 cgccgaatac gccgcggtcg ccgacgagct catagggctg ctgggcgccg tgcagaccgg
+      961 cgcttggcag gggcccagcg ccgcggctta tgtggccgcc cacgcgccgt acctcgcgtg
+     1021 gttaatgcgg gccagcgaaa ccagcgcgga agcggccgcc cggcacgaga ccgtggccgc
+     1081 ggcctacacg accgcggtgg cggccatgcc gacgttggtc gagctggccg ccaaccacac
+     1141 gcttcacggg gtcttggtgg cgacgaactt cttcggcatc aacaccatcc cgatcgcgct
+     1201 caacgaggcc gactacgcgc ggatgtggac gcaggccgcc agcacgatgg cgacctatca
+     1261 agcggtcgcc gaggccgcgg tggcgtcggc accgcagacc accccggcgc cgccgatctt
+     1321 ggcagccgaa gcggccgacg atgaccacga tcatgaccac gatcacgggg gcgaaccgac
+     1381 cccgctggac tatctggtcg cggagatatt gcgcatcatc agcggtgggc gcctgatctg
+     1441 ggatcccgcc gagggcacca tgaacggaat cccgttcgaa gattatacgg acgcagccca
+     1501 accaatctgg tgggttgttc gtgccatcga attcagtaag gactttgaaa cgtttgttca
+     1561 ggaactgttt gtcaatccgg tggaggcatt tcagttctac tttgagcttc tattgttcga
+     1621 ctacccgacc cacattgtgc agattgttga ggcgttgagc cagtccccgc agttgctggc
+     1681 ggtcgcactc ggttccgtca tctccaactt gggtgcggtg accgggttcg ccgggctatc
+     1741 cggcttggcc ggcatgcagc cggcggctat cccggcgcta gcacccgtcg cggcggcccc
+     1801 gccgacattg ccggcggtcg cgatggcccc gaccatggcc gcgccgggcg cggcggttgc
+     1861 gtcggcagcc gcgccggcgt ccgcgccggc ggccagcac
+//
+LOCUS       SAMEA897817.contig00173  351 bp    DNA     linear   UNK 31-AUG-2024
+DEFINITION  SAMEA897817.contig00173, whole genome shotgun sequence.
+ACCESSION   SAMEA897817.contig00173
+VERSION     SAMEA897817.contig00173
+KEYWORDS    .
+SOURCE      None
+  ORGANISM  .
+            .
+COMMENT     Annotated with Bakta
+            Software: v1.9.4
+            Database: v5.1, full
+            DOI: 10.1099/mgen.0.000685
+            URL: github.com/oschwengers/bakta
+            
+            ##Genome Annotation Summary:##
+            Annotation Date                :: 08/31/2024, 09:06:22
+            CDSs                           ::     1
+            tRNAs                          ::     0
+            tmRNAs                         ::     0
+            rRNAs                          ::     0
+            ncRNAs                         ::     0
+            regulatory ncRNAs              ::     0
+            CRISPR Arrays                  ::     0
+            oriCs/oriVs                    ::     0
+            oriTs                          ::     0
+            gaps                           ::     0
+            pseudogenes                    ::     0
+FEATURES             Location/Qualifiers
+     source          1..351
+                     /mol_type="genomic DNA"
+     gene            complement(236..349)
+                     /locus_tag="BOMBKL_20740"
+     CDS             complement(236..349)
+                     /product="hypothetical protein"
+                     /locus_tag="BOMBKL_20740"
+                     /protein_id="gnl|Bakta|BOMBKL_20740"
+                     /translation="MLIGNGGNGGNGGKAGGTPGAGGTSGLIIGENGLNGL"
+                     /codon_start=1
+                     /transl_table=11
+                     /inference="ab initio prediction:Prodigal:2.6"
+ORIGIN
+        1 tacgcatgac cgctctgtca tgccgacccg gggaacgtca ccagcaaaaa tcggcagtaa
+       61 gaagcatccc atttccagcg acaacacctg gggggttttg gtcaaactct ggtaagcgac
+      121 ttcgtgtacc gggtgaaccc ggtgtgtctt gaaggacagc ccgcaggctg atgctggggg
+      181 atctgggccg gccgaccatg gctggccggc tgttggtctg atggccggtt cgcggttaca
+      241 ggccgttgag cccgttctcg ccgatgatca gcccgctggt gccgccggcg ccgggtgtgc
+      301 cgccggcttt cccgccgttg ccgccgttgc cgccgttgcc gatcagcacg g
+//

@@ -30,6 +30,8 @@ check_folder_structure --folder_structure_dir=/path/to/folder_structure
 
 How Prokka, Bakta and PGAP differ, and how we treat it: [docs/annotation-tools.md](docs/annotation-tools.md)
 
+What changed in each version: [CHANGELOG.md](CHANGELOG.md)
+
 ## Help
 
 All scripts have built-in help functions:

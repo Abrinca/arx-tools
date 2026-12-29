@@ -12,12 +12,14 @@ import tarfile
 from unittest import mock
 
 from Bio import SeqIO
+from Bio.Seq import Seq
 from Bio.SeqFeature import AfterPosition, BeforePosition, CompoundLocation, FeatureLocation, SeqFeature
 
 from arx_tools import GenBankFile, GffFile
 from arx_tools.check_v3 import check_genome_v3
 from arx_tools.download_ncbi_genome import rename_ncbi_files
 from arx_tools.folder_looper import FolderLooper
+from arx_tools.genbank_to_fasta import translate_like_bakta
 from arx_tools.import_orthofinder import _get_gene_id_to_name_dict
 from helpers import FolderStructureTestCase, write_import_dir
 
@@ -430,3 +432,95 @@ class TestUpgrade(ImportTestCase):
         with tarfile.open(f'{self.dir}/S.1_v2_backup.tar.gz') as tar:
             self.assertIn(b'LOCUS       contig_1 ', tar.extractfile('annot.gbk').read())
         self.assertTrue(os.path.isfile(f'{self.dir}/S.1_v2_backup_2.tar.gz'))
+
+
+class MissingTranslationTestCase(ImportTestCase):
+    """The .faa is created from the GenBank file: no protein may get lost silently."""
+    BAKTA = 'Annotated with Bakta\nSoftware: v1.12.0\nDatabase: v6.0, full\n'
+
+    def edit_cds(self, locus_tag: str, comment: str = None, **qualifiers):
+        """Remove the translation of a gene, and add qualifiers"""
+        def edit(records):
+            if comment:
+                records[0].annotations.update(comment=comment, date='28-DEC-2026')
+            for feature in records[0].features:
+                if feature.type == 'CDS' and feature.qualifiers['locus_tag'] == [locus_tag]:
+                    feature.qualifiers.pop('translation', None)
+                    feature.qualifiers.update(qualifiers)
+        self.edit_gbk(edit)
+
+    def proteins(self) -> dict:
+        return {r.id: str(r.seq) for r in SeqIO.parse(f'{self.dir}/annot.faa', 'fasta')}
+
+    def assert_import_fails(self, regex: str, **kwargs):
+        with self.assertRaisesRegex((ValueError, ImportException), regex):
+            self.import_genome(**kwargs)
+        self.assertFalse(os.path.exists(self.dir))
+
+    def test_normal_gene(self):
+        self.edit_cds(B)
+        self.assert_import_fails(f'coding genes without /translation: {B}')
+
+    def test_incomplete_gene(self):
+        """PGAP has no protein for these genes."""
+        self.edit_cds(B, pseudo=[''])
+        with self.assertLogs(level='WARNING') as logs:
+            self.import_genome()
+        self.assertIn('1 incomplete genes or pseudogenes have no protein', '\n'.join(logs.output))
+        self.assertEqual(self.proteins(), {A: 'MAK', C: 'MAK'})
+
+    def test_pseudogene_of_bakta(self):
+        """Bakta writes the proteins of pseudogenes only to the .faa."""
+        self.edit_cds(B, self.BAKTA, pseudogene=['unitary'])
+        with self.assertLogs(level='WARNING') as logs:
+            self.import_genome()
+        self.assertIn('1 were translated from the DNA', '\n'.join(logs.output))
+        self.assertEqual(list(self.proteins().items()), [(A, 'MAK'), (B, 'MAK'), (C, 'MAK')])
+
+    def test_pseudogene_of_other_tool(self):
+        self.edit_cds(B, pseudogene=['unknown'])
+        self.import_genome()
+        self.assertEqual(self.proteins(), {A: 'MAK', C: 'MAK'})
+
+    def test_other_proteins_not_reproduced(self):
+        """If the DNA gives other proteins than Bakta for normal genes, the pseudogenes would be wrong, too."""
+        def edit(records):
+            records[0].features[-1].qualifiers['translation'] = ['MAR']
+        self.edit_cds(B, self.BAKTA, pseudogene=['unitary'])
+        self.edit_gbk(edit)
+        self.assert_import_fails(f'not reliable.*{C}')
+
+    def test_pseudogene_that_cannot_be_translated(self):
+        self.edit_cds(B, self.BAKTA, pseudogene=['unitary'], transl_except=['(pos:16..18,aa:Sec)'])
+        self.assert_import_fails(f'translation exception: {B}')
+
+    def test_provided_faa(self):
+        self.edit_cds(B, self.BAKTA, pseudogene=['unitary'])
+        self.write('annot.faa', f'>{A}\nMAK\n>{C}\nMAK\n')
+        self.assert_import_fails(f"proteins of Bakta's pseudogenes are missing: 1 .{B}")
+        self.write('annot.faa', f'>{A}\nMAK\n>{B}\nMAK\n>{C}\nMAK\n')
+        self.import_genome()
+
+    def test_provided_faa_normal_gene(self):
+        self.edit_cds(B)
+        self.write('annot.faa', f'>{A}\nMAK\n>{C}\nMAK\n')
+        self.assert_import_fails(f'coding genes without a protein, neither here nor in the GBK: 1 .{B}')
+        self.write('annot.faa', f'>{A}\nMAK\n>{B}\nMAK\n>{C}\nMAK\n')
+        self.import_genome()
+
+    def test_translate_like_bakta(self):
+        def translate(seq: str, start: int, end: int, strand: int = 1, **qualifiers):
+            return translate_like_bakta(SeqFeature(FeatureLocation(start, end, strand), type='CDS', qualifiers=qualifiers), Seq(seq))
+
+        self.assertEqual(translate('CCCGTGGCTAAATAA', 3, 15), {'MAK'})
+        self.assertEqual(translate('CCCGTGGCTAAA', 3, 12), {'MAK'})  # the end is cut off
+        self.assertEqual(translate('CCCGTGGCNAAATAA', 3, 15), {'MXK'})  # GCN is always alanine, but Bakta writes X
+        self.assertEqual(translate('CCGTGGCTAAATAA', 2, 14), {'MAK', 'VAK'})  # complete, or cut off?
+        self.assertEqual(translate('CCATGGCTAAATAA', 2, 14), {'MAK'})
+        self.assertEqual(translate('CCGGGGCTAAATAA', 2, 14), {'GAK'})
+        self.assertEqual(translate('TTATTTAGCCACGGG', 0, 12, -1), {'MAK'})
+        self.assertEqual(translate('TTATTTAGCCACGG', 0, 12, -1), {'MAK', 'VAK'})
+        self.assertEqual(translate('CCCATGTGATAA', 3, 12, transl_table=['4']), {'MW'})
+        for seq, regex in (('CCCATGTGATAA', 'internal stop'), ('CCCGGGGCTTAA', 'start codon'), ('CCCATGGCTAA', 'whole codons')):
+            with self.subTest(seq), self.assertRaisesRegex(ValueError, regex):
+                translate(seq, 3, len(seq))

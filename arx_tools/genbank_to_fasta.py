@@ -4,7 +4,71 @@ import logging
 from typing import Optional
 
 from Bio import SeqIO, SeqRecord, SeqFeature
+from Bio.Data import CodonTable
 
+
+def translate_like_bakta(feature: SeqFeature.SeqFeature, seq) -> set:
+    """
+    Translate a CDS like Bakta, i.e. like Pyrodigal: codons with ambiguous bases are X, and the first amino acid is M,
+    unless the start of the gene is cut off by the end of the contig.
+
+    :returns: the possible translations. Usually one, but two if a gene begins with e.g. GTG at the very end of a contig:
+        depending on the version, Bakta regards it as complete (M) or as cut off (V), and the GenBank file does not
+        reliably show which.
+    :raises ValueError: if the CDS cannot be translated like this
+    """
+    qualifiers = feature.qualifiers
+    if 'transl_except' in qualifiers:
+        raise ValueError('has a translation exception')
+    nt = str(feature.extract(seq)).upper()
+    if len(nt) < 6 or len(nt) % 3 or qualifiers.get('codon_start', ['1']) != ['1']:
+        raise ValueError('does not consist of whole codons')
+
+    table = CodonTable.unambiguous_dna_by_id[int(qualifiers.get('transl_table', ['11'])[0])]
+    codons = [nt[i:i + 3] for i in range(0, len(nt), 3)]
+    protein = ['*' if codon in table.stop_codons else table.forward_table.get(codon, 'X') for codon in codons]
+    if protein[-1] == '*':
+        protein.pop()
+    if '*' in protein:
+        raise ValueError('has an internal stop codon')
+
+    # '<' does not show whether the start is cut off: Bakta also uses it for pseudogenes. But Pyrodigal only regards genes
+    # as cut off if less than one codon is left until the end of the contig.
+    first = feature.location.parts[0]
+    bases_before = len(seq) - int(first.end) if first.strand == -1 else int(first.start)
+    is_start, may_be_cut_off = codons[0] in table.start_codons, bases_before < 3
+    if not is_start and not may_be_cut_off:
+        raise ValueError('does not begin with a start codon')
+    rest = ''.join(protein[1:])
+    return {aa + rest for aa, possible in (('M', is_start), (protein[0], may_be_cut_off)) if possible}
+
+
+def find_untranslated(records: list) -> (dict, list, list):
+    """
+    Find coding genes without /translation.
+
+    - Bakta (since 1.5) writes the proteins of pseudogenes (/pseudogene) to the .faa, but not to the GenBank file.
+    - Others, e.g. PGAP, have no protein for incomplete genes and pseudogenes (/pseudo or /pseudogene).
+    - All other coding genes should have a translation.
+
+    :returns: {locus tag: (feature, sequence of the contig)} of Bakta's pseudogenes; locus tags of genes that have no
+        protein; locus tags of genes whose translation is missing
+    """
+    is_bakta = any('Bakta' in rec.annotations.get('comment', '') for rec in records)
+    cds = [(feature.qualifiers['locus_tag'][0], feature, rec.seq) for rec in records for feature in rec.features
+           if feature.type == 'CDS' and feature.qualifiers.get('locus_tag')]
+    translated = {locus_tag for locus_tag, feature, _ in cds if 'translation' in feature.qualifiers}
+    bakta_pseudogenes, without_protein, missing = {}, {}, {}
+    for locus_tag, feature, seq in cds:
+        if locus_tag in translated:
+            continue
+        if is_bakta and 'pseudogene' in feature.qualifiers:
+            bakta_pseudogenes[locus_tag] = feature, seq
+        elif 'pseudo' in feature.qualifiers or 'pseudogene' in feature.qualifiers:
+            without_protein[locus_tag] = None
+        else:
+            missing[locus_tag] = None
+    return bakta_pseudogenes, list(without_protein), list(missing)
 
 class GenBankToFasta:
     @classmethod
@@ -110,6 +174,60 @@ class GenBankToFasta:
         return result
 
     @classmethod
+    def restore_proteins(cls, gbk: str) -> dict:
+        """
+        Get the proteins that belong into the .faa, but have no /translation: the pseudogenes of Bakta.
+
+        They are translated from the DNA. To be safe, the same method must reproduce all other proteins of the file.
+
+        :returns: {locus tag: protein}
+        :raises ValueError: if proteins would be missing or uncertain
+        """
+        def error(problem: str, locus_tags) -> ValueError:
+            locus_tags = list(locus_tags)
+            return ValueError(
+                f'Cannot create a .faa from {os.path.basename(gbk)}: {problem}: {", ".join(locus_tags[:5])}'
+                f'{", ..." if len(locus_tags) > 5 else ""} ({len(locus_tags)} in total). '
+                f'Provide the .faa file of the annotation tool.')
+
+        records = list(SeqIO.parse(gbk, 'genbank'))
+        bakta_pseudogenes, without_protein, missing = find_untranslated(records)
+        if missing:
+            raise error('coding genes without /translation', missing)
+        if without_protein:
+            logging.warning(f'{os.path.basename(gbk)}: {len(without_protein)} incomplete genes or pseudogenes have no '
+                            f'protein, and will not be in the .faa.')
+        if not bakta_pseudogenes:
+            return {}
+
+        different = []
+        for rec in records:
+            for feature in rec.features:
+                if feature.type == 'CDS' and 'translation' in feature.qualifiers and 'transl_except' not in feature.qualifiers:
+                    try:
+                        same = feature.qualifiers['translation'][0] in translate_like_bakta(feature, rec.seq)
+                    except ValueError:
+                        same = False
+                    if not same:
+                        different.append(feature.qualifiers.get('locus_tag', ['?'])[0])
+        if different:
+            raise error('the pseudogenes have no /translation, and translating the DNA is not reliable, because it gives '
+                        'other proteins than Bakta for some genes', different)
+
+        proteins = {}
+        for locus_tag, (feature, seq) in bakta_pseudogenes.items():
+            try:
+                candidates = translate_like_bakta(feature, seq)
+                if len(candidates) > 1:
+                    raise ValueError('it is not certain whether its start is cut off by the end of the contig')
+                proteins[locus_tag], = candidates
+            except ValueError as e:
+                raise error(f'a pseudogene has no /translation, and {e}', [locus_tag])
+        logging.warning(f'{os.path.basename(gbk)}: Bakta does not write the proteins of pseudogenes to the GenBank file. '
+                        f'{len(proteins)} were translated from the DNA.')
+        return proteins
+
+    @classmethod
     def convert(cls, gbk: str, out: str, format: str, strict: bool = True):
         """
         Convert GenBank (gbk) file into protein FASTA (faa) or nucleotide FASTA (ffn)
@@ -123,9 +241,9 @@ class GenBankToFasta:
         if format not in ('faa', 'ffn'):
             raise SystemExit(f'Error: format must be faa or ffn, got: {format!r}')
 
+        lines = list(cls._short_fasta_generator(gbk=gbk, format=format, strict=strict))  # do not leave a partial file
         with open(out, 'w') as f:
-            for line in cls._short_fasta_generator(gbk=gbk, format=format, strict=strict):
-                f.write(line)
+            f.writelines(lines)
 
     @classmethod
     def _short_fasta_generator(cls, gbk: str, format: str, strict: bool):
@@ -152,12 +270,15 @@ class GenBankToFasta:
         if format == 'faa':
             expected_entries = cls._get_total_proteins(gbk=gbk)
             expected_type = 'proteins'
+            restored = cls.restore_proteins(gbk)
 
             def parse_feature(feature: SeqFeature):
-                if 'locus_tag' in feature.qualifiers and 'translation' in feature.qualifiers:
-                    locus_tag = feature.qualifiers['locus_tag'][0]
+                locus_tag = feature.qualifiers.get('locus_tag', [None])[0]
+                sequence = feature.qualifiers.get('translation', [None])[0]
+                if feature.type == 'CDS' and sequence is None:
+                    sequence = restored.get(locus_tag)
+                if locus_tag is not None and sequence is not None:
                     gene_product = feature.qualifiers.get('product', [''])[0]
-                    sequence = feature.qualifiers['translation'][0]
                     return locus_tag, gene_product, sequence
                 else:
                     return None, None, None

@@ -15,6 +15,7 @@ from schema import SchemaError
 from . import __folder_structure_version__
 from .utils import entrez_organism_to_taxid, GenomeFile, merge_json, get_folder_structure_version, WorkingDirectory, split_locus_tag, clean_locus_tag
 from .rename_genbank import GenBankFile
+from .genbank_to_fasta import find_untranslated
 from .rename_gff import GffFile
 from .rename_fasta import FastaFile
 from .rename_eggnog import EggnogFile
@@ -566,6 +567,10 @@ def check_consistency(files: dict, custom_annotations: [GenomeFile]) -> None:
         found = read_fasta(file)
         check(file, 'locus tags that are not in the GBK', found.keys() - locus_tags)
         check(file, 'protein-coding genes of the GBK are missing', proteins.keys() - found.keys())
+        if type_ == 'faa':
+            bakta_pseudogenes, _, untranslated = find_untranslated(records)
+            check(file, 'coding genes without a protein, neither here nor in the GBK', set(untranslated) - found.keys())
+            check(file, "proteins of Bakta's pseudogenes are missing", bakta_pseudogenes.keys() - found.keys())
         check(file, 'locus tags with another sequence than in the GBK',
               (id for id in found.keys() & sequences.keys() if found[id].rstrip('*') not in sequences[id]))
 

@@ -9,6 +9,7 @@ from collections import Counter
 
 from .check_v3 import check_genome_v3, seq_file_has_non_v3_locus_tags
 from .folder_looper import FolderLooper, FolderGenome
+from .genbank_to_fasta import GenBankToFasta
 from .rename_eggnog import EggnogFile
 from .rename_genbank import GenBankFile
 from .rename_fasta import FastaFile
@@ -405,6 +406,14 @@ def from_2_to_3(folder_structure_dir: str = None, skip_ignored: bool = False, co
                         if os.path.exists(seq_path) and seq_file_has_non_v3_locus_tags(seq_path, genome_id):
                             faa_ffn_regen.append((seq_path, method))
 
+            if any(method == 'create_faa' for _, method in faa_ffn_regen):
+                try:  # before anything is changed
+                    GenBankToFasta.restore_proteins(os.path.join(genome.path, gbk_filename))
+                except ValueError as e:
+                    print(f'{genome_id}: SKIP: {e}')
+                    skipped_errors += 1
+                    continue
+
             extra_backup = [p for p, _ in faa_ffn_regen] or None
             archive = _promote_v3_files(v3_to_orig, genome_dir=genome.path, genome_id=genome_id,
                                         extra_backup=extra_backup)
@@ -482,6 +491,9 @@ def from_2_to_3(folder_structure_dir: str = None, skip_ignored: bool = False, co
         v3_to_orig = {}      # {v3_path: original_path}: for promotion
 
         try:
+            if create_from_file:  # the .faa will be replaced: ensure that no proteins get lost
+                GenBankToFasta.restore_proteins(gbk_path)
+
             # 2a. Rewrite GBK contig IDs → gbk.v3
             gbk_v3 = gbk_path + '.v3'
             v3_created.add(gbk_v3)

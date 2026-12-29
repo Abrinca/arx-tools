@@ -255,3 +255,45 @@ class TestLocusNames(TestCase):
             with self.subTest(method.__name__):
                 method(GenBankFile(self.gbk), out=self.out, genome_id=self.GENOME)
                 self.assert_names()
+
+
+class TestLocusTopology(TestCase):
+    """A contig must stay circular or linear, even if its LOCUS line is incomplete."""
+    NAME = 'EXAMPLE1234-2-1.1_scf1'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.gbk, self.out = f'{tmp.name}/in.gbk', f'{tmp.name}/out.gbk'
+
+    def assert_topology(self, locus: str, expected: str | None):
+        with open(self.gbk, 'w') as f:
+            f.write(f'LOCUS       {locus}\nDEFINITION  x.\nACCESSION   x\nVERSION     x\n'
+                    'FEATURES             Location/Qualifiers\n     gene            1..30\n'
+                    '                     /locus_tag="AB_1"\nORIGIN\n        1 ' + ' '.join(['atgaaacccg'] * 6) + '\n//\n')
+        for method in (GenBankFile.normalize, GenBankFile.normalize_contigs):
+            for genome in ('G.1', 'EXAMPLE1234-2-1.1'):
+                with self.subTest(locus, method=method.__name__, genome=genome):
+                    method(GenBankFile(self.gbk), out=self.out, genome_id=genome)
+                    rec = SeqIO.read(self.out, 'genbank')
+                    self.assertEqual(rec.id, f'{genome}_scf1')
+                    self.assertEqual(rec.annotations.get('topology', '').lower() or None, expected)
+                    self.assertEqual(rec.annotations['molecule_type'], 'DNA')
+                    if ' BCT' in locus:
+                        self.assertEqual(rec.annotations['data_file_division'], 'BCT')
+                    self.assertEqual(rec.annotations['date'], '16-DEC-2026' if '2026' in locus else '01-JAN-1980')
+
+    def test_topology(self):
+        date = '16-DEC-2026'
+        for topology, other in (('circular', 'linear'), ('linear', 'circular')):
+            for name in (self.NAME, 'c1', other, f'my-{other}-x', 'BCT'):
+                start = f'{name} 60 bp    DNA     {topology}'
+                for locus in (f'{start} BCT {date}', f'{start} BCT', f'{start} {date}', start, f'{name} 60 bp {topology}',
+                              f'{start} BCT\n            {date}', f'{start} UNK\n            {date}',
+                              f'{start}\n            {date}', f'{name} 60 bp    DNA     {topology.upper()} BCT {date}'):
+                    self.assert_topology(locus, topology)
+
+    def test_unspecified(self):
+        for name in (self.NAME, 'my-linear-x', 'circular'):
+            self.assert_topology(f'{name} 60 bp    DNA     BCT 16-DEC-2026', None)
+            self.assert_topology(f'{name} 60 bp    DNA', None)

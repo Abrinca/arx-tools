@@ -31,6 +31,8 @@ what is wrong, and nothing is imported.
   the ID of another gene (since 1.1.0).
 - `--rename` cut contig names in the LOCUS lines of GenBank files to 16 characters, so that they could all be the same (since 1.1.0). The names in the VERSION lines, which Arx uses, were complete.
   `check_folder_structure` does not report this.
+- Circular contigs could become linear and vice versa with `--rename`, if the LOCUS line was incomplete and the name of the contig
+  contained the word `linear` or `circular`. Incomplete LOCUS lines no longer stop the renaming of contigs.
 - The proteins of Bakta's pseudogenes were missing if only the GenBank file was imported. They are now the same as in Bakta's
   `.faa`. If this is not certain, the import stops and asks for the `.faa`.
 - The date of Prokka annotations became 1980-01-01 if the month was written in German, e.g. `29-DEZ-2026`. Unknown dates are now

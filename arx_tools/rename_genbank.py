@@ -31,11 +31,6 @@ def _find_date(text: str) -> str | None:
     return None
 
 
-_TOPOLOGY_RE = re.compile(r'\b(circular|linear)\b')
-_DIVISION_RE = re.compile(
-    r'\b(BCT|VRL|PHG|SYN|UNA|RNA|CON|ROD|MAM|INV|PLN|PRI|HUM|ENV|PAT|'
-    r'EST|STS|GSS|HTC|TSA|WGS|PRO|UNK)\b'
-)
 _KNOWN_TOPOLOGY = frozenset({'circular', 'linear'})
 _KNOWN_DIVISION = frozenset({
     'BCT', 'VRL', 'PHG', 'SYN', 'UNA', 'RNA', 'CON', 'ROD',
@@ -43,8 +38,44 @@ _KNOWN_DIVISION = frozenset({
     'STS', 'GSS', 'HTC', 'TSA', 'WGS', 'PRO', 'UNK',
 })
 
+_MOLECULE_RE = re.compile(r'(?:\w+-)?\w*[DR]NA|NA', re.IGNORECASE)  # e.g. DNA, ds-DNA, mRNA
+
 # Matches a standard or Prokka LOCUS line: name, length, unit, rest-of-line
 _LOCUS_LINE_RE = re.compile(r'^LOCUS\s+(\S+)\s+(\d+)\s+(bp|aa)\s+(.*?)$')
+
+
+def _parse_locus_rest(rest: str) -> dict:
+    """
+    Read what follows the name and size in a LOCUS line. Fields are None if they are missing; 'other' lists the words that
+    were not recognized. The name must not be included: it may contain words such as 'linear'.
+    """
+    fields = {'molecule_type': None, 'topology': None, 'data_file_division': None, 'date': None, 'other': []}
+    for word in rest.split():
+        if fields['molecule_type'] is None and _MOLECULE_RE.fullmatch(word):
+            key, value = 'molecule_type', word
+        elif word.lower() in _KNOWN_TOPOLOGY:
+            key, value = 'topology', word.lower()
+        elif word.upper() in _KNOWN_DIVISION:
+            key, value = 'data_file_division', word.upper()
+        else:
+            key, value = 'date', _find_date(word)
+        if value and fields[key] is None:
+            fields[key] = value
+        else:
+            fields['other'].append(word)
+    return fields
+
+
+def _format_locus_rest(rest: str) -> str:
+    """
+    Write the fields in the standard format. Missing ones get the values that Biopython writes if they are unknown: without
+    them, Biopython cannot read the line, or loses the topology. Lines with unknown words are returned as they are.
+    """
+    fields = _parse_locus_rest(rest)
+    if fields['other']:
+        return rest
+    return (f"{fields['molecule_type'] or 'DNA':7} {fields['topology'] or '':8} "
+            f"{fields['data_file_division'] or 'UNK'} {fields['date'] or _UNKNOWN_DATE}")
 
 
 def _patch_contig_id_lines(lines: list[str], new_ids: list[str]) -> list[str]:
@@ -83,6 +114,9 @@ def _patch_contig_id_lines(lines: list[str], new_ids: list[str]) -> list[str]:
                 field_width = max(28, len(current_new_id) + 1 + len(length))
                 name_length = length.rjust(field_width)
                 name_length = current_new_id + name_length[len(current_new_id):]
+
+                if unit == 'bp':
+                    rest = _format_locus_rest(rest)
 
                 out.append(f'LOCUS       {name_length} {unit}    {rest.rstrip()}\n')
             else:
@@ -172,60 +206,35 @@ def _patch_accession_lines(
 
 def _parse_locus_fields_raw(gbk_path: str) -> list[dict]:
     """
-    Text-scan a GenBank file and return one dict per record with the raw LOCUS
-    line fields (topology, data_file_division, date), handling the Prokka
-    multi-line LOCUS format where the date wraps onto the next line.
+    Text-scan a GenBank file and return the fields of the LOCUS line of each record (see _parse_locus_rest), handling the
+    Prokka multi-line LOCUS format where the date wraps onto the next line.
     Used by normalize() to restore LOCUS metadata after BioPython write.
     """
     results = []
-    current: dict | None = None
-    in_locus_continuation = False
-
     with open(gbk_path) as fh:
         for line in fh:
             if line.startswith('LOCUS'):
-                current = {'topology': None, 'data_file_division': None, 'date': None}
-                in_locus_continuation = True
-                _scan_locus_tokens(line, current)
-            elif in_locus_continuation and line[:1] == ' ':
-                _scan_locus_tokens(line, current)
-                in_locus_continuation = False
-            else:
-                in_locus_continuation = False
-                if line.startswith('//') and current is not None:
-                    results.append(current)
-                    current = None
-
-    if current is not None:
-        results.append(current)
+                m = _LOCUS_LINE_RE.match(line.rstrip('\n'))
+                rest = m.group(4) if m else ''
+                line = next(fh, '')
+                if line.startswith(' '):
+                    rest += ' ' + line.strip()
+                results.append(_parse_locus_rest(rest))
     return results
-
-
-def _scan_locus_tokens(line: str, acc: dict) -> None:
-    """Fill missing topology/division/date slots in acc from tokens in line."""
-    if acc['topology'] is None:
-        m = _TOPOLOGY_RE.search(line)
-        if m:
-            acc['topology'] = m.group(1)
-    if acc['data_file_division'] is None:
-        m = _DIVISION_RE.search(line)
-        if m:
-            acc['data_file_division'] = m.group(1)
-    if acc['date'] is None:
-        acc['date'] = _find_date(line)
 
 
 def _restore_locus_fields(rec, raw: dict) -> None:
     """
-    Apply raw-extracted LOCUS fields to a BioPython SeqRecord, correcting
-    misparses from multi-line LOCUS headers.  Used by normalize().
+    Apply raw-extracted LOCUS fields to a BioPython SeqRecord: BioPython misreads or drops them if the line is wrapped or
+    incomplete.  Used by normalize().
     """
-    if raw['topology'] and not rec.annotations.get('topology'):
-        rec.annotations['topology'] = raw['topology']
-    if rec.annotations.get('data_file_division') in _KNOWN_TOPOLOGY and raw['data_file_division']:
-        rec.annotations['data_file_division'] = raw['data_file_division']
-    if raw['date']:
-        rec.annotations['date'] = raw['date']
+    for key in ('topology', 'data_file_division', 'date'):
+        if raw[key]:
+            rec.annotations[key] = raw[key]
+    if str(rec.annotations.get('data_file_division')).lower() in _KNOWN_TOPOLOGY:
+        del rec.annotations['data_file_division']
+    if not rec.annotations.get('molecule_type'):
+        rec.annotations['molecule_type'] = raw['molecule_type'] or 'DNA'  # we only import genomes
 
 
 class GenBankFile(GenomeFile):
@@ -296,7 +305,7 @@ class GenBankFile(GenomeFile):
                               contig_format: str = '_scf{n}') -> dict:
         """
         Canonicalize only contig IDs in a GenBank file using pure text replacement.
-        Locus tags are left untouched. All LOCUS metadata is preserved exactly.
+        Locus tags are left untouched. All LOCUS metadata is preserved.
 
         Returns contig_map {old_id: new_id}.
         """

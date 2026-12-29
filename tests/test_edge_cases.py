@@ -221,6 +221,28 @@ class TestImport(ImportTestCase):
             self.assertEqual(gbk.taxid(), 1)
             known.assert_called_once_with('Vibrio cholerae X1')
 
+    def test_bakta_versions(self):
+        """The comment of Bakta changed in version 1.3. An unknown format must not stop the import."""
+        def set_comment(comment):
+            def edit(records):
+                records[0].annotations.update(comment=comment, date='08-SEP-2023')
+            self.edit_gbk(edit)
+            return GenBankFile(f'{self.src}/annot.gbk').metadata()[1]
+
+        for comment, version in {
+            'Annotated with Bakta (v1.0.4): https://github.com/oschwengers/bakta\n'
+            'Database (v2.0): https://doi.org/10.5281/zenodo.4247252': 'v1.0.4:v2.0',
+            'Annotated with Bakta\nSoftware: v1.3.3\nDatabase: v3.1\nDOI: 10.1099/mgen.0.000685': 'v1.3.3:v3.1',
+            'Annotated with Bakta\nSoftware: v1.8.2\nDatabase: v5.0, Full\nDOI: x': 'v1.8.2:v5.0Full',
+        }.items():
+            with self.subTest(version):
+                metadata = set_comment(comment)
+                self.assertEqual([metadata[k] for k in ('cds_tool', 'cds_tool_version', 'cds_tool_date')], ['Bakta', version, '2023-09-08'])
+        with self.assertLogs(level='WARNING') as logs:
+            self.assertNotIn('cds_tool', set_comment('Annotated with Bakta 9'))
+        self.assertTrue(any('unknown format' in message for message in logs.output), logs.output)
+        self.import_genome()
+
     def test_protein_id(self):
         self.src = write_import_dir(f'{self.tmp}/bakta', [('S.1_scf1', ['S.1_00005', 'S.1_00010'])])
 

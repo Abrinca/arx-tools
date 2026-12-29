@@ -450,6 +450,39 @@ class GenBankFile(GenomeFile):
             return 'PGAP'
         return None
 
+    def _annotation_metadata(self, rec, comment: str) -> dict:
+        """The name, version and date of the annotation tool."""
+        def gbk_date() -> str:
+            return date_to_string(datetime.strptime(rec.annotations['date'], '%d-%b-%Y'))  # 08-SEP-2023
+
+        if 'prokka' in comment:
+            return dict(
+                cds_tool='prokka',
+                cds_tool_date=gbk_date(),
+                cds_tool_version=comment.split('prokka ')[-1].split(' ')[0]
+            )
+        if 'PGAP' in comment:
+            pgap_comment = rec.annotations['structured_comment']['Genome-Annotation-Data']
+            return dict(
+                cds_tool='PGAP',
+                cds_tool_date=date_to_string(datetime.strptime(pgap_comment['Annotation Date'], '%m/%d/%Y %H:%M:%S')),
+                cds_tool_version=pgap_comment['Annotation Software revision']
+            )
+        if 'Bakta' in comment:
+            # since 1.3: 'Software: v1.8.2' and 'Database: v5.0, Full'
+            # before:    'Annotated with Bakta (v1.2.4): https://...' and 'Database (v3.1): https://...'
+            version = re.search(r'Software: *(\S+)|Bakta \((v[^)]+)\)', comment)
+            database = re.search(r'Database: *([^\n]+)|Database \((v[^)]+)\)', comment)
+            assert version and database, 'unknown format of the comment of Bakta'
+            version, database = (next(group for group in match.groups() if group) for match in (version, database))
+            return dict(
+                cds_tool='Bakta',
+                cds_tool_date=gbk_date(),
+                cds_tool_version=f'{version}:{database.strip().replace(", ", "")}'
+            )
+        logging.warning(f'Failed to discover annotation information from {self.path=}')
+        return {}
+
     def metadata(self) -> (dict, dict):
         organism_data, genome_data = {}, {}
 
@@ -463,30 +496,11 @@ class GenBankFile(GenomeFile):
 
         rec, feature = self._get_first_gbk_rec_feature(gbk=self.path)
         comment = rec.annotations.get('comment', '')
-        if 'prokka' in comment:
-            genome_data.update(
-                cds_tool='prokka',
-                cds_tool_date=date_to_string(datetime.strptime(rec.annotations['date'], '%d-%b-%Y')),
-                cds_tool_version=comment.split('prokka ')[-1].split(' ')[0]
-            )
-        elif 'PGAP' in comment:
-            pgap_comment = rec.annotations['structured_comment']['Genome-Annotation-Data']
-            genome_data.update(
-                cds_tool='PGAP',
-                cds_tool_date=date_to_string(datetime.strptime(pgap_comment['Annotation Date'], '%m/%d/%Y %H:%M:%S')),
-                cds_tool_version=pgap_comment['Annotation Software revision']
-            )
-        elif 'Bakta' in comment:
-            bakta_comment = rec.annotations['comment']
-            bakta_version = bakta_comment.split('Software: ',1)[1].split('\n',1)[0]
-            bakta_db_verson = bakta_comment.split('Database: ',1)[1].split('\n',1)[0].replace(', ', '')
-            genome_data.update(
-                cds_tool='Bakta',
-                cds_tool_date=date_to_string(datetime.strptime(rec.annotations['date'], '%d-%b-%Y')),  #08-SEP-2023
-                cds_tool_version=f'{bakta_version}:{bakta_db_verson}'
-            )
-        else:
-            logging.warning(f'Failed to discover annotation information from {self.path=}')
+        try:
+            genome_data.update(self._annotation_metadata(rec, comment))
+        except (KeyError, IndexError, ValueError, AssertionError) as e:
+            # the comments change between versions: do not refuse the genome because of them
+            logging.warning(f'Could not read the version or date of the annotation tool from {os.path.basename(self.path)}: {e!r}')
 
         # get  BioProject / BioSample metadata
         if hasattr(rec, 'dbxrefs'):

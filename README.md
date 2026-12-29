@@ -40,4 +40,4 @@ import_genome --help
 
 ## Requirements
 
-- Python 3.9 or higher
+- Python 3.14 or higher

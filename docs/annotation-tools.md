@@ -106,3 +106,33 @@ with pseudogenes were available: the behavior is known from the source code (1.1
 | `/pseudogene` | `GC:pseudo-gene` |
 | `/pseudo` with `/translation`, or with Bakta's note about the cut-off end | `GC:truncated-gene` |
 | `/pseudo` otherwise, e.g. PGAP | `GC:pseudo-gene` |
+
+## Open issue: Arx keeps only one old locus tag
+
+**Status:** minor, postponed. To be solved with the next version of the database schema and the folder structure.
+
+A gene can have several `/old_locus_tag`: from earlier annotations by NCBI, and from every `--rename`. arx-tools keeps all of them
+in the GenBank file. Arx only stores the first one (`website/models/GenomeContent.py`), without a warning.
+
+Example from *Vibrio cholerae* (`GCF_000006745.1`), imported with `--rename`:
+
+| Locus tag | Origin | Found by the search in Arx |
+|---|---|---|
+| `VCHO-G.1_003711` | current tag | yes |
+| `VC_A1115` | earlier annotation | yes |
+| `VCA1115` | earlier annotation | **no** |
+| `VC_RS18590` | RefSeq, the tag in the imported file | **no** |
+
+- **Affected:** mainly genomes from NCBI (3,635 of the 3,711 genes in this example). Files from Prokka and Bakta are only affected
+  if they were renamed more than once.
+- **Until then:** the missing tags can be found in the GenBank file in the folder structure.
+
+Proposed solution:
+
+1. In Arx, replace the text field `Gene.old_locus_tag` by a list, `old_locus_tags` (`ArrayField` with a GIN index). The migration
+   copies the existing tag into the list.
+2. Adapt what uses the field: import, search, gene page, gene menu (API) and contig table. The contig table can be sorted by
+   it, so decide how to sort a list.
+3. Reload all genomes with `reload-organism-genomecontents --all`, then load the orthologs again. The migration alone cannot
+   restore the missing tags, because they were never stored.
+4. Measure the migration on a copy of a large database first: it rewrites the table of genes.

@@ -34,7 +34,7 @@ def init_orthofinder(folder_structure_dir: str = None, skip_ignored: bool = True
         n_faas += 1
 
     cmd = f'orthofinder -f {fasta_dir}'
-    container_cmd = f'-it --rm -v {folder_structure_dir}:/input:Z davidemms/orthofinder orthofinder -f /input/OrthoFinder/fastas'
+    container_cmd = f'-it --rm -v {folder_structure_dir}:/input:Z docker.io/davidemms/orthofinder orthofinder -f /input/OrthoFinder/fastas'
     podman_cmd = f'podman run --ulimit=host {container_cmd}'
     docker_cmd = f'docker run --ulimit nofile=1000000:1000000 {container_cmd}'
 
@@ -48,11 +48,11 @@ def init_orthofinder(folder_structure_dir: str = None, skip_ignored: bool = True
         f'2) using podman:',
         f'    {podman_cmd}',
         f'',
-        f'2) using docker:',
+        f'3) using docker:',
         f'    {docker_cmd}',
         f'',
-        f'If you have many genomes, consider run OrthoFinder with the -og option.',
-        f'Be sure to to use the -a and -t options!',
+        f'If you have many genomes, consider running OrthoFinder with the -og option.',
+        f'Be sure to use the -a and -t options!',
         f'More info on https://github.com/davidemms/OrthoFinder',
         sep='\n'
     )

@@ -67,6 +67,16 @@ class Test(TestCase):
             res = EggnogFile(file=eggnog).cog_categories()
             self.assertGreater(len(res), 0)
 
+    def test_cog_of_version_1_with_unnamed_column(self):
+        """eggNOG-mapper 1.0.3 writes the categories into a column that its header does not name."""
+        row = lambda n, cog: '\t'.join([f'OLD_0000{n}', 'x', '1e-9', '99', 'Lactobacillaceae', *[''] * 12, 'Bacteria', '1UI90@1239',
+                                        'NA|NA|NA', cog, 'Peptidase']) + '\n'
+        with tempfile.TemporaryDirectory() as folder:
+            path = f'{folder}/out.emapper.annotations'
+            with open(path, 'w') as f:
+                f.write('# emapper version: emapper-1.0.3\n' + EGGNOG_VERSIONS['eggnog'] + row(1, 'S') + row(2, 'EG') + row(3, ''))
+            self.assertEqual(EggnogFile(file=path).cog_categories(), {'S': 2, 'E': .5, 'G': .5})
+
     def test_rename_by_map(self):
         with tempfile.NamedTemporaryFile(mode='w', suffix='.emapper.annotations', delete=False) as f:
             f.write(EGGNOG_CONTENT)

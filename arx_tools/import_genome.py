@@ -817,7 +817,9 @@ def import_genome(
             raise SystemExit(f'Error: genome {organism}:{genome} is already imported: {genome_dir}')
         tmp_organism_json = os.path.join(organism_dir, f'.organism.json.{genome}')
         try:
+            mode = os.stat(genome_dir).st_mode
             shutil.copytree(src=work_dir, dst=genome_dir, symlinks=True, dirs_exist_ok=True)
+            os.chmod(genome_dir, mode)  # copytree also copies the permissions of the temporary folder: only its owner
             with open(os.path.join(genome_dir, 'genome.json'), 'w') as f:
                 json.dump(genome_json, f, indent=4)
             # last step, all or nothing

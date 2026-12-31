@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- `import_genome` accepts annotations from eggNOG-mapper 1 again. It stopped with `list.index(x): x not in list`.
+- Imported genome folders have the usual permissions. Before, only the user who ran the import could read them.
+
 ## 1.2.0
 
 This release finds problems that used to go unnoticed. Imports that worked before can now stop with an error: the message says

@@ -161,8 +161,11 @@ class EggnogFile(GenomeFile):
 
         # column position of COG_category varies by eggnog-mapper version; derive it
         # from the known header rather than hardcoding an index that only fits one version
-        header = EGGNOG_VERSIONS[self.custom_annotation_type].rstrip('\n').split('\t')
-        cog_col = header.index('COG_category')
+        if self.custom_annotation_type == 'eggnog':
+            cog_col = 20  # version 1 writes this column, but does not name it in the header
+        else:
+            header = EGGNOG_VERSIONS[self.custom_annotation_type].rstrip('\n').split('\t')
+            cog_col = header.index('COG_category')
 
         with open(self.path) as f:
             for line in f:
@@ -170,7 +173,7 @@ class EggnogFile(GenomeFile):
                     continue
                 n_genes += 1
 
-                cog_cats = line.split('\t')[cog_col]
+                cog_cats = line.split('\t')[cog_col] or '-'  # empty in version 1
 
                 if re_cog_ids.fullmatch(cog_cats):
                     # eggnog-mapper v3 reports the COG group ID (e.g. 'COG0842') instead of
